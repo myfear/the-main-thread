@@ -2,8 +2,8 @@
   "projectPath" : "product-catalog-fts",
   "sourceSha" : "43a98499dfdd005628a44fc407e7ee4e5c308e51",
   "runNumber" : 230,
-  "runAttempt" : 1,
-  "status" : "failing",
-  "reason" : "build:failure setup:success",
+  "runAttempt" : 2,
+  "status" : "passing",
+  "reason" : "build:success setup:success",
   "tests" : null
 }
