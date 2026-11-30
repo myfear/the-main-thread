@@ -97,6 +97,11 @@ jobs:
           if [[ "$PROJECT_PATH" == pglite-endive ]]; then
             ./scripts/bootstrap-endive.sh
             goal=verify
+          elif [[ "$PROJECT_PATH" == pixoo-quarkus-dashboard ]]; then
+            # Install jixoo v0.4.0 with its original POM so the monitor gets its runtime dependencies.
+            git clone --depth 1 --revision=1f8413e10a90956aefd3b9187448d4904fcc10af \
+              https://github.com/glaforge/jixoo.git "$RUNNER_TEMP/jixoo"
+            ./mvnw --batch-mode --no-transfer-progress -f "$RUNNER_TEMP/jixoo/pom.xml" compile jar:jar install:install
           fi
           "${command[@]}" --batch-mode --no-transfer-progress "$goal" -DskipTests=false
       - name: Collect build outcome and module reports

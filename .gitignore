@@ -19,6 +19,7 @@ mcp.json
 
 models
 tokenizers/
+vibe-api/src/main/resources/model/
 
 publishing/
 
