@@ -1,0 +1,15 @@
+{
+  "projectPath" : "pixoo-quarkus-dashboard",
+  "sourceSha" : "69ecf1ba7c642db431b4290b30540c376333279b",
+  "runNumber" : 228,
+  "runAttempt" : 1,
+  "status" : "failing",
+  "reason" : "build:failure setup:success",
+  "tests" : {
+    "total" : 1,
+    "passed" : 1,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
+}

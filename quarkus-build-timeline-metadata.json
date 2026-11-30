@@ -1,0 +1,15 @@
+{
+  "projectPath" : "quarkus-build-timeline",
+  "sourceSha" : "69ecf1ba7c642db431b4290b30540c376333279b",
+  "runNumber" : 228,
+  "runAttempt" : 1,
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 4,
+    "passed" : 4,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
+}
