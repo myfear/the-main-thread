@@ -1,9 +1,15 @@
 {
   "projectPath" : "atem-recorder",
-  "sourceSha" : "c6b92bd01f7f10f71f899611223b514287ef3bf9",
-  "runNumber" : 222,
+  "sourceSha" : "43a98499dfdd005628a44fc407e7ee4e5c308e51",
+  "runNumber" : 230,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 13,
+    "passed" : 13,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }

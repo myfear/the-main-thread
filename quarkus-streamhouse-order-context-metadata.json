@@ -1,9 +1,15 @@
 {
   "projectPath" : "quarkus-streamhouse-order-context",
-  "sourceSha" : "f8a8708a26646170002a1cfe7ac4d7778e32c1c8",
-  "runNumber" : 215,
+  "sourceSha" : "43a98499dfdd005628a44fc407e7ee4e5c308e51",
+  "runNumber" : 230,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 45,
+    "passed" : 45,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }

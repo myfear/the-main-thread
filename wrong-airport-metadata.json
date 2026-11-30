@@ -1,9 +1,15 @@
 {
   "projectPath" : "wrong-airport",
-  "sourceSha" : "84fc342536207677f777b5179e8d54cc0d4c11dd",
-  "runNumber" : 213,
+  "sourceSha" : "43a98499dfdd005628a44fc407e7ee4e5c308e51",
+  "runNumber" : 230,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 43,
+    "passed" : 43,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }
