@@ -1,0 +1,61 @@
+diff --git a/src/main/java/org/acme/shipping/CheckoutService.java b/src/main/java/org/acme/shipping/CheckoutService.java
+index 95f3d8a..357dbcd 100644
+--- a/src/main/java/org/acme/shipping/CheckoutService.java
++++ b/src/main/java/org/acme/shipping/CheckoutService.java
+@@ -16,7 +16,7 @@ public class CheckoutService {
+     }
+
+     public BigDecimal total(Shipment shipment) {
+-        return quotes.quote(shipment);
++        return quotes.estimate(shipment);
+     }
+
+     public String auditLine(Shipment shipment) {
+diff --git a/src/main/java/org/acme/shipping/DefaultShippingQuoteService.java b/src/main/java/org/acme/shipping/DefaultShippingQuoteService.java
+index 23a8cb9..df43d7d 100644
+--- a/src/main/java/org/acme/shipping/DefaultShippingQuoteService.java
++++ b/src/main/java/org/acme/shipping/DefaultShippingQuoteService.java
+@@ -13,7 +13,7 @@ public class DefaultShippingQuoteService implements ShippingQuoteService {
+     private static final BigDecimal EXPRESS_FEE = new BigDecimal("7.00");
+
+     @Override
+-    public BigDecimal quote(Shipment shipment) {
++    public BigDecimal estimate(Shipment shipment) {
+         return BASE_FEE
+                 .add(ZONE_FEE.multiply(BigDecimal.valueOf(shipment.zone())))
+                 .add(WEIGHT_FEE.multiply(shipment.weightUnits()));
+@@ -21,7 +21,7 @@ public class DefaultShippingQuoteService implements ShippingQuoteService {
+
+     @Override
+     public BigDecimal quote(Shipment shipment, boolean express) {
+-        BigDecimal amount = quote(shipment);
++        BigDecimal amount = estimate(shipment);
+         return express ? amount.add(EXPRESS_FEE) : amount;
+     }
+ }
+diff --git a/src/main/java/org/acme/shipping/ShippingQuoteService.java b/src/main/java/org/acme/shipping/ShippingQuoteService.java
+index 7f5f99d..5aa7ce5 100644
+--- a/src/main/java/org/acme/shipping/ShippingQuoteService.java
++++ b/src/main/java/org/acme/shipping/ShippingQuoteService.java
+@@ -4,7 +4,7 @@ import java.math.BigDecimal;
+
+ public interface ShippingQuoteService {
+
+-    BigDecimal quote(Shipment shipment);
++    BigDecimal estimate(Shipment shipment);
+
+     BigDecimal quote(Shipment shipment, boolean express);
+ }
+diff --git a/src/main/java/org/acme/shipping/ShippingResource.java b/src/main/java/org/acme/shipping/ShippingResource.java
+index 1be5a68..46b4fd2 100644
+--- a/src/main/java/org/acme/shipping/ShippingResource.java
++++ b/src/main/java/org/acme/shipping/ShippingResource.java
+@@ -21,7 +21,7 @@ public class ShippingResource {
+     @GET
+     @Path("/quote")
+     public QuoteResponse quote(@QueryParam("grams") int grams, @QueryParam("zone") int zone) {
+-        return response("standard", quotes.quote(new Shipment(grams, zone)));
++        return response("standard", quotes.estimate(new Shipment(grams, zone)));
+     }
+
+     @GET

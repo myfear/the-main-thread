@@ -44,3 +44,133 @@
   paths = ['''^quarkus-visual-agent-studio/README\.md$''']
   regexTarget = "secret"
   regexes = ['''^local-spike-runner$''']
+
+[[allowlists]]
+description = "Synthetic credential in the agent memory test"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^agent-memory-storage/demo/tests/test_memory_store\.py$']
+regexTarget = "secret"
+regexes = ['^bob_prod_bob-apikey_DxP2dhmpkcCKYH8oBJedA5QJbqCyFTBd$']
+
+[[allowlists]]
+description = "Badge Platform demo signing key at its current and historical paths"
+targetRules = ["private-key"]
+condition = "AND"
+paths = [
+    '^badge-platform/src/main/resources/META-INF/resources/private\.pem$',
+    '^themainthread-academy/badge-platform/src/main/resources/META-INF/resources/private\.pem$',
+]
+regexTarget = "match"
+regexes = ['(?m)^MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC84tfRgaf26lk/$']
+
+[[allowlists]]
+description = "Recorded values in the Kubernetes MCP demo log"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^kubernetes-mcp-server/logs\.txt$']
+regexTarget = "secret"
+regexes = [
+    '^191854c49efe0bdc4a042ffde70550218ef676d46e7262dfc4bddc4b777b44cd$',
+    '^a64m8a\.5qyezeoqj2rvf18u$',
+]
+
+# The pkcs12-file rule matches filenames only. Each listed path is a reviewed test fixture.
+[[allowlists]]
+description = "Loanflow TLS test keystores and truststores"
+targetRules = ["pkcs12-file"]
+condition = "AND"
+paths = [
+    '^loanflow-zero-trust/credit-service/src/test/resources/certs/keystore\.p12$',
+    '^loanflow-zero-trust/credit-service/src/test/resources/certs/truststore\.p12$',
+    '^loanflow-zero-trust/document-service/src/test/resources/certs/keystore\.p12$',
+    '^loanflow-zero-trust/document-service/src/test/resources/certs/truststore\.p12$',
+    '^loanflow-zero-trust/loan-service/src/test/resources/certs/keystore\.p12$',
+    '^loanflow-zero-trust/loan-service/src/test/resources/certs/truststore\.p12$',
+]
+
+[[allowlists]]
+description = "Local user credentials in the Loanflow smoke test"
+targetRules = ["curl-auth-user"]
+condition = "AND"
+paths = ['^loanflow-zero-trust/scripts/smoke-test\.sh$']
+regexTarget = "secret"
+regexes = [
+    '^loan-service:loan-service-secret$',
+    '^loanflow-cli:loanflow-cli-secret$',
+]
+
+[[allowlists]]
+description = "Source checksum in the local tool decisions evaluation"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^local-tool-decisions/evaluation/source-sha256\.json$']
+regexTarget = "secret"
+regexes = ['^7b2f775d2203f2e9d25ea22c65cd82e93c2ee2a85964b6ae80c409ee0dcf085c$']
+
+[[allowlists]]
+description = "OIDC state secret in the PAR demo"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^par-demo/src/main/resources/application\.properties$']
+regexTarget = "secret"
+regexes = ['^8f2ef0d782b24016a4a998f5d8b1a2ce$']
+
+[[allowlists]]
+description = "Cursor signing key in the product catalog demo"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^product-catalog-fts/src/main/resources/application\.properties$']
+regexTarget = "secret"
+regexes = ['^6G1mJ5u3h9nXgqv0G6C8x3pVn8wQ1xkqJQb8G2mJvV4=$']
+
+[[allowlists]]
+description = "Local user credentials in the cascaded delegation verification script"
+targetRules = ["curl-auth-user"]
+condition = "AND"
+paths = ['^quarkus-cascaded-delegation/scripts/verify\.sh$']
+regexTarget = "secret"
+regexes = [
+    '^service-a:service-a-secret$',
+    '^service-b:service-b-secret$',
+]
+
+[[allowlists]]
+description = "Local user credentials in the Wazuh demo"
+targetRules = ["curl-auth-user"]
+condition = "AND"
+paths = ['^quarkus-wazuh-siem/README\.md$']
+regexTarget = "secret"
+regexes = ['^operator:operator-dev-only$']
+
+[[allowlists]]
+description = "Local user credentials in the Wazuh demo"
+targetRules = ["curl-auth-user"]
+condition = "AND"
+paths = ['^quarkus-wazuh-siem/infra/wazuh/compose\.yml$']
+regexTarget = "secret"
+regexes = ['^admin:SecretPassword$']
+
+[[allowlists]]
+description = "Local user credentials in the Wazuh demo"
+targetRules = ["curl-auth-user"]
+condition = "AND"
+paths = ['^quarkus-wazuh-siem/scripts/simulate-attacks\.sh$']
+regexTarget = "secret"
+regexes = ['^alice:wrong-password$']
+
+[[allowlists]]
+description = "Session encryption key in the Security JPA demo"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^security-jpa/src/main/resources/application\.properties$']
+regexTarget = "secret"
+regexes = ['^mySecretEncryptionKey16$']
+
+[[allowlists]]
+description = "Session encryption key in the WebAuthn demo"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^webauthn-passkey-demo/src/main/resources/application\.properties$']
+regexTarget = "secret"
+regexes = ['^whrCQOhdqYB6GDJ2ZAJy2VbFLmPCI1WK13pCOdiv2RQ=$']
