@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: ${{ matrix.project.java }}
           distribution: temurin
@@ -92,7 +92,17 @@ jobs:
         working-directory: ${{ matrix.project.path }}
         continue-on-error: true
         run: |
-          if [[ -f mvnw ]]; then chmod +x mvnw; command=(./mvnw); else command=(mvn); fi
+          command=(mvn)
+          if [[ -f mvnw ]]; then
+            chmod +x mvnw
+            command=(./mvnw)
+            for attempt in 1 2 3; do
+              if ./mvnw --version; then break; fi
+              if (( attempt == 3 )); then exit 1; fi
+              echo "::warning::Maven wrapper startup failed on attempt $attempt. Retrying."
+              sleep "$((5 * attempt))"
+            done
+          fi
           goal=package
           if [[ "$PROJECT_PATH" == pglite-endive ]]; then
             ./scripts/bootstrap-endive.sh
