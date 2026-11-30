@@ -19,6 +19,8 @@ permissions:
 env:
   # The latest arduino/setup-protoc release still declares Node 20.
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # Use the public Google Cloud mirror of Maven Central on hosted runners.
+  MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
 
 jobs:
   detect-changes:
@@ -62,6 +64,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Limit simultaneous dependency downloads on cold runners.
+      max-parallel: 8
       matrix:
         project: ${{ fromJson(needs.detect-changes.outputs.matrix) }}
     name: ${{ matrix.project.path }} (JDK ${{ matrix.project.java }})
@@ -75,17 +79,25 @@ jobs:
         with:
           java-version: ${{ matrix.project.java }}
           distribution: temurin
+          mvn-mirrors: google-central:${{ env.MVNW_REPOURL }}:central
       - name: Install Protoc
         if: matrix.project.protoc == true
         uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Cache Maven wrapper distribution
+        if: hashFiles(format('{0}/.mvn/wrapper/maven-wrapper.properties', matrix.project.path)) != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-${{ runner.arch }}-maven-wrapper-${{ hashFiles(format('{0}/.mvn/wrapper/maven-wrapper.properties', matrix.project.path)) }}
       - name: Cache Maven dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-${{ runner.arch }}-maven-jdk${{ matrix.project.java }}-${{ matrix.project.path }}-${{ hashFiles(format('{0}/**/pom.xml', matrix.project.path), format('{0}/**/.mvn/**', matrix.project.path)) }}
+          key: ${{ runner.os }}-${{ runner.arch }}-maven-jdk${{ matrix.project.java }}-${{ matrix.project.path }}-google-central-${{ hashFiles(format('{0}/**/pom.xml', matrix.project.path), format('{0}/**/.mvn/**', matrix.project.path)) }}
           restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-maven-jdk${{ matrix.project.java }}-${{ matrix.project.path }}-google-central-
             ${{ runner.os }}-${{ runner.arch }}-maven-jdk${{ matrix.project.java }}-${{ matrix.project.path }}-
       - name: Build with Maven
         id: build
