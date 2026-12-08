@@ -14,6 +14,9 @@
 # Ship the Git history lab exclusion for generated exercise repositories.
 !/git-history-cleanup-lab/.gitignore
 
+# Ship the Jeveration companion exclusions for local weights and build output.
+!/jeveration-local/.gitignore
+
 cobol-java/
 mcp.json
 
