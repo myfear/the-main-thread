@@ -1,0 +1,9 @@
+{
+  "projectPath" : "jeveration-local",
+  "sourceSha" : "d2ca44c098d6d270bb381ed10fd4ee04aaf00224",
+  "runNumber" : 235,
+  "runAttempt" : 1,
+  "status" : "no result",
+  "reason" : "Expected build artifact is missing",
+  "tests" : null
+}
