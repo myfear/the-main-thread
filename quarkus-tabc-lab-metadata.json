@@ -1,0 +1,9 @@
+{
+  "projectPath" : "quarkus-tabc-lab",
+  "sourceSha" : "f83ac299048c4c2edbdc660a2a85a9de58c217f6",
+  "runNumber" : 234,
+  "runAttempt" : 1,
+  "status" : "no result",
+  "reason" : "Expected build artifact is missing",
+  "tests" : null
+}
