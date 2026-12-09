@@ -1,0 +1,11 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f62fe">
+<link rel="icon" href="{=site.file('assets/favicon.svg')}" type="image/svg+xml">
+{#seo page site /}
+<script>
+  const savedMode = localStorage.getItem("darkMode");
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.classList.toggle("dark", savedMode === null ? prefersDark : savedMode === "true");
+</script>
+{#bundle /}

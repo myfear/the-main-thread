@@ -1,0 +1,52 @@
+---
+layout: roq-default/main
+content-toc: true
+content-toc-title: On this page
+---
+{#header}
+<header>
+<a class="skip-link" href="#workshop-content">Skip to content</a>
+<a class="workshop-name" href="{=site.url}">
+  <img src="{=site.url('assets/favicon.svg')}" width="38" height="38" alt="">
+  <span>IBM TechXchange</span>
+</a>
+<div class="workshop-tools">
+  <button type="button" id="search-button" class="workshop-search" aria-label="Search the workshop">
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    Search <kbd aria-hidden="true">Ctrl K</kbd>
+  </button>
+  <button id="menu-toggle" type="button" aria-controls="workshop-menu" aria-expanded="false">Workshop menu</button>
+</div>
+<nav id="workshop-menu" aria-label="Workshop navigation">
+  {#for group in cdi:menu.groups}
+    {#include partials/roq-default/sidebar-menu menu=group.items menuTitle=group.title /}
+  {/for}
+</nav>
+</header>
+{/header}
+
+{#footer}
+<p class="workshop-credit">© 2026 International Business Machines Corporation</p>
+{/footer}
+
+<article class="page-content" id="workshop-content" tabindex="-1">
+  {#if page.id ne 'index.md'}
+    {#include partials/roq-default/page-toc /}
+  {/if}
+  <div class="content-main">
+    <div class="content-prose">{#insert /}</div>
+    {#for step in cdi:menu.steps}
+      {#if step.source == page.id}
+      <nav class="lesson-links" aria-label="Lesson navigation">
+        {#if step.previous??}<a href="{=site.page(step.previous).url}"><small>Previous</small>{=site.page(step.previous).title}</a>{/if}
+        {#if step.next??}<a href="{=site.page(step.next).url}"><small>Next</small>{=site.page(step.next).title}</a>{/if}
+      </nav>
+      {/if}
+    {/for}
+    {#if page.id ne '404.html'}
+      <a class="source-link" href="https://github.com/myfear/techxchange-2026-quarkus-bob-lab-1113/blob/48f752d87786427eff8365b614d40d82ab7e18a8/docs/{=page.id}">View original Markdown</a>
+    {/if}
+  </div>
+</article>
+{#search-overlay /}
+{#search-script /}

@@ -1,0 +1,30 @@
+groups:
+  - title: Workshop
+    items:
+      - { title: Home, path: /, icon: '' }
+      - { title: Lab overview, path: /lab-overview/, icon: '' }
+  - title: Exercises
+    items:
+      - { title: '0. Check the environment', path: /exercises/environment/, icon: '' }
+      - { title: '1. Configure MCP and Bob', path: /exercises/configure-mcp/, icon: '' }
+      - { title: '2. Create the REST service', path: /exercises/rest-service/, icon: '' }
+      - { title: '3. Add persistence', path: /exercises/persistence/, icon: '' }
+      - { title: '4. Containerize with Podman', path: /exercises/containers/, icon: '' }
+      - { title: 'Optional Qute UI', path: /exercises/qute-ui/, icon: '' }
+      - { title: '5. Wrap up', path: /exercises/wrap-up/, icon: '' }
+  - title: Resources
+    items:
+      - { title: Troubleshooting, path: /troubleshooting/, icon: '' }
+      - { title: Downloads, path: /downloads/, icon: '' }
+      - { title: Further readings, path: /further-readings/, icon: '' }
+      - { title: Notices and disclaimers, path: /notices/, icon: '' }
+
+steps:
+  - { source: lab-overview.md, next: exercises/environment.md }
+  - { source: exercises/environment.md, previous: lab-overview.md, next: exercises/configure-mcp.md }
+  - { source: exercises/configure-mcp.md, previous: exercises/environment.md, next: exercises/rest-service.md }
+  - { source: exercises/rest-service.md, previous: exercises/configure-mcp.md, next: exercises/persistence.md }
+  - { source: exercises/persistence.md, previous: exercises/rest-service.md, next: exercises/containers.md }
+  - { source: exercises/containers.md, previous: exercises/persistence.md, next: exercises/wrap-up.md }
+  - { source: exercises/qute-ui.md, previous: exercises/containers.md, next: exercises/wrap-up.md }
+  - { source: exercises/wrap-up.md, previous: exercises/containers.md, next: further-readings.md }
