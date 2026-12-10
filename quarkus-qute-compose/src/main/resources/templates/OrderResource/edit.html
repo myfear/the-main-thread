@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit order 42</title>
+    <link rel="stylesheet" href="../assets/order.css">
+    <script defer src="../assets/quantity-picker.js"></script>
+</head>
+<body>
+    <main>
+        <h1>Edit order 42</h1>
+        <form method="post">
+            <div id="quantity-picker" data-initial="{quantity}">{compose:quantityPicker(quantity)}</div>
+            <button type="submit">Save quantity</button>
+        </form>
+        {#if saved}<p role="status">Saved quantity: {quantity}</p>{/if}
+    </main>
+</body>
+</html>
