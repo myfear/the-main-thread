@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Edit order 42</title>
+    <link rel="stylesheet" href="../assets/order.css">
+</head>
+<body>
+    <main>
+        <h1>Edit order 42</h1>
+        <form method="post">
+            <label for="quantity">Quantity</label>
+            <input id="quantity" name="quantity" type="number" min="1" max="99" required value="{quantity}">
+            <button type="submit">Save quantity</button>
+        </form>
+        {#if saved}<p role="status">Saved quantity: {quantity}</p>{/if}
+    </main>
+</body>
+</html>

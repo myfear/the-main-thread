@@ -1,0 +1,40 @@
+plugins {
+    id 'java'
+    id 'io.quarkus'
+}
+
+dependencies {
+    implementation enforcedPlatform("io.quarkus.platform:quarkus-bom:${quarkusVersion}")
+    implementation project(':ui')
+    implementation 'io.quarkus:quarkus-rest-qute'
+    implementation 'io.quarkus:quarkus-arc'
+    testImplementation 'io.quarkus:quarkus-junit'
+    testImplementation 'io.rest-assured:rest-assured'
+}
+
+group = 'dev.example'
+version = '1.0.0-SNAPSHOT'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+def browserResources = tasks.register('prepareBrowserResources', Sync) {
+    dependsOn ':ui:jsBrowserDistribution'
+    from(project(':ui').layout.buildDirectory.dir('dist/js/productionExecutable')) {
+        include 'quantity-picker.js', 'quantity-picker.js.map'
+        into 'META-INF/resources/assets'
+    }
+    into layout.buildDirectory.dir('generated/browserResources')
+}
+
+sourceSets.main.resources.srcDir(browserResources)
+
+compileJava {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+compileTestJava {
+    options.encoding = 'UTF-8'
+}

@@ -1,0 +1,11 @@
+{
+  "name": "qute-compose-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test quantity.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}
