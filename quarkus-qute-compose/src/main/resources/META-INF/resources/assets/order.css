@@ -1,0 +1,30 @@
+:root {
+    font: 1.125rem/1.5 "Inter", system-ui, sans-serif;
+    color: #17241e;
+    background: #f5f5ee;
+}
+
+main {
+    max-width: 24rem;
+    margin: 12vh auto;
+    padding: 2rem;
+    border-top: 4px solid #286041;
+    background: white;
+}
+
+h1 { margin: 0 0 1.25rem; font-size: 2rem; }
+label { display: block; margin-bottom: .4rem; }
+.quantity-controls { display: flex; align-items: center; gap: .4rem; }
+input, button { font: inherit; padding: .45rem .75rem; }
+input { width: 4rem; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+.quantity-controls button { min-width: 2.5rem; }
+button[type="submit"] {
+    margin-top: 1.5rem;
+    color: white;
+    background: #285d41;
+    border: 1px solid #285d41;
+    border-radius: .25rem;
+}
+[role="status"] { color: #285d41; }
