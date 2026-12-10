@@ -4,7 +4,14 @@ Edit order 42 with an ordinary HTML form. Quarkus renders the page with Qute and
 
 Read the companion article, [Add a Compose HTML quantity picker to a Quarkus Qute form](https://www.the-main-thread.com/p/quarkus-qute-compose-html).
 
-This directory contains the finished application. To build the picker one step at a time, download the [plain-form starter ZIP](https://raw.githubusercontent.com/myfear/the-main-thread/main/quarkus-qute-compose/starter/quarkus-qute-compose-starter.zip) and unpack it in a separate directory.
+Clone the repository and open the companion directory.
+
+```sh
+git clone https://github.com/myfear/the-main-thread.git
+cd the-main-thread/quarkus-qute-compose
+```
+
+Build the finished application here, or open [`starter/`](starter/) to follow the tutorial from the plain Qute form.
 
 ## Build and run
 

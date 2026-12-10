@@ -1,0 +1,24 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    plugins {
+        id 'io.quarkus' version quarkusVersion
+        id 'org.jetbrains.kotlin.multiplatform' version kotlinVersion
+        id 'org.jetbrains.kotlin.plugin.compose' version kotlinVersion
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        google { content { includeGroupByRegex 'androidx\\..*' } }
+        maven {
+            url = uri('https://packages.jetbrains.team/maven/p/cmp/dev')
+            content { includeGroupByRegex 'org\\.jetbrains\\.compose\\.html(\\..*)?' }
+        }
+    }
+}
+
+rootProject.name = 'quarkus-qute-compose'
+include 'ui'
