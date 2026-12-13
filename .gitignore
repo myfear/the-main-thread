@@ -17,6 +17,9 @@
 # Ship the Jeveration companion exclusions for local weights and build output.
 !/jeveration-local/.gitignore
 
+# Ship the TornadoVM SDK and build output exclusions for Quarkus Renewal.
+!/quarkus-renewal-java/.gitignore
+
 cobol-java/
 mcp.json
 
