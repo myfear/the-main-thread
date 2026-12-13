@@ -1,0 +1,35 @@
+services:
+  refunds:
+    build:
+      context: ./refund-service
+      dockerfile: src/main/docker/Dockerfile.jvm
+    ports:
+      - "127.0.0.1:8096:8080"
+
+  gateway:
+    image: ghcr.io/ibm/mcp-context-forge:v1.1.3
+    ports:
+      - "127.0.0.1:4455:4444"
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_URL: sqlite:///./mcp.db
+      GUNICORN_WORKERS: "1"
+      MCPGATEWAY_UI_ENABLED: "true"
+      MCPGATEWAY_ADMIN_API_ENABLED: "true"
+      MCPGATEWAY_TOOL_PREVIEW_ENABLED: "true"
+      MCP_CLIENT_AUTH_ENABLED: "true"
+      MCP_REQUIRE_AUTH: "true"
+      AUTO_CREATE_PERSONAL_TEAMS: "false"
+      JWT_SECRET_KEY: ${CF_JWT_SECRET:?Run ./start.sh first}
+      AUTH_ENCRYPTION_SECRET: ${CF_AUTH_SECRET:?Run ./start.sh first}
+      DEFAULT_USER_PASSWORD: ${CF_USER_PASSWORD:?Run ./start.sh first}
+      PLATFORM_ADMIN_EMAIL: admin@example.com
+      PLATFORM_ADMIN_PASSWORD: ${CF_ADMIN_PASSWORD:?Run ./start.sh first}
+      ADMIN_REQUIRE_PASSWORD_CHANGE_ON_BOOTSTRAP: "false"
+      SSRF_ALLOWED_NETWORKS: '["10.89.202.0/28"]'
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.89.202.0/28

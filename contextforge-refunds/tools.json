@@ -1,0 +1,56 @@
+[
+  {
+    "name": "getOrder",
+    "description": "Look up a demo order and its remaining refundable amount.",
+    "integration_type": "REST",
+    "request_type": "GET",
+    "url": "http://refunds:8080/orders/{orderId}",
+    "visibility": "public",
+    "annotations": {"readOnlyHint": true},
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {"type": "string", "pattern": "^ORD-[0-9]{3}$"}
+      },
+      "required": ["orderId"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "calculateRefund",
+    "description": "Calculate the remaining balance after a hypothetical refund, in cents.",
+    "integration_type": "REST",
+    "request_type": "POST",
+    "url": "http://refunds:8080/refunds/calculate",
+    "visibility": "public",
+    "annotations": {"readOnlyHint": true},
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {"type": "string", "pattern": "^ORD-[0-9]{3}$"},
+        "amountCents": {"type": "integer", "minimum": 1}
+      },
+      "required": ["orderId", "amountCents"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "issueRefund",
+    "description": "Record a simulated refund. Reuse the same request ID when retrying the same refund.",
+    "integration_type": "REST",
+    "request_type": "POST",
+    "url": "http://refunds:8080/refunds/issue",
+    "visibility": "public",
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true},
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "orderId": {"type": "string", "pattern": "^ORD-[0-9]{3}$"},
+        "amountCents": {"type": "integer", "minimum": 1},
+        "requestId": {"type": "string", "minLength": 1, "maxLength": 64}
+      },
+      "required": ["orderId", "amountCents", "requestId"],
+      "additionalProperties": false
+    }
+  }
+]
