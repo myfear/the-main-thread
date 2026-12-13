@@ -1,0 +1,48 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "env -u BOB_API_KEY -u BOBSHELL_API_KEY jbang --quiet .bob/hooks/BobMemory.java",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "env -u BOB_API_KEY -u BOBSHELL_API_KEY jbang --quiet .bob/hooks/BobMemory.java",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "env -u BOB_API_KEY -u BOBSHELL_API_KEY jbang --quiet .bob/hooks/BobMemory.java",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "env -u BOB_API_KEY -u BOBSHELL_API_KEY jbang --quiet .bob/hooks/BobMemory.java",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
