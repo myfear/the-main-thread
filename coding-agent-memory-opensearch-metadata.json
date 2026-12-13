@@ -1,0 +1,9 @@
+{
+  "projectPath" : "coding-agent-memory-opensearch",
+  "sourceSha" : "bca5145e59023213c5a230d4fc3f82ce295d20b8",
+  "runNumber" : 241,
+  "runAttempt" : 1,
+  "status" : "no result",
+  "reason" : "Expected build artifact is missing",
+  "tests" : null
+}
