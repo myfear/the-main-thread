@@ -1,0 +1,9 @@
+{
+  "projectPath" : "framework-cpu",
+  "sourceSha" : "0ccf8c9e9eeab601480dbf5ef03d044b6cdf5347",
+  "runNumber" : 244,
+  "runAttempt" : 1,
+  "status" : "no result",
+  "reason" : "Expected build artifact is missing",
+  "tests" : null
+}
