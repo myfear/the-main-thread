@@ -1,0 +1,93 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ "$#" -ne 2 ]; then
+    echo "Usage: ./measure-suite check|comparison|profiles|probe directory" >&2
+    exit 2
+fi
+mode=$1
+root=$2
+case "$mode" in
+    check|comparison|profiles|probe) ;;
+    *) echo "Unknown suite $mode" >&2; exit 2 ;;
+esac
+mkdir -p "$(dirname "$root")"
+mkdir "$root"
+mkdir "$root/runs"
+printf 'mode=%s\nimage=%s\nclient=4-7\n' "$mode" "docker.io/library/eclipse-temurin@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677" > "$root/environment.txt"
+round=1
+rate=10000
+warm=20
+duration=30
+profile=false
+failed=0
+trial() {
+    dest="$root/runs/$round-$1-$2"
+    if ! ./measure-open "$dest" "$2" "$1" "$rate" "$warm" "$duration" "$round" "$profile"; then
+        echo "Failed trial in $dest. Preserve logs and exclude it from comparisons." >&2
+        failed=1
+    fi
+}
+case "$mode" in
+    check)
+        rate=1000; warm=4; duration=5
+        trial 2 quarkus-indexed
+        trial 2 spring-indexed
+        ;;
+    comparison)
+        # Each adjacent pair reverses order in round 2. Vary which pair starts the round.
+        trial 2 quarkus-indexed
+        trial 2 quarkus-indexed-loop
+        trial 2 spring-indexed
+        trial 2 spring-indexed-webflux
+        trial 1 quarkus-indexed
+        trial 1 quarkus-indexed-loop
+        trial 4 quarkus-indexed-loop
+        trial 4 quarkus-indexed
+        trial 2 quarkus-indexed-virtual
+        trial 2 spring-indexed-virtual
+        trial 2 spring-scan
+        trial 2 quarkus-scan
+        round=2
+        trial 4 quarkus-indexed
+        trial 4 quarkus-indexed-loop
+        trial 1 quarkus-indexed-loop
+        trial 1 quarkus-indexed
+        trial 2 quarkus-scan
+        trial 2 spring-scan
+        trial 2 spring-indexed-virtual
+        trial 2 quarkus-indexed-virtual
+        trial 2 spring-indexed-webflux
+        trial 2 spring-indexed
+        trial 2 quarkus-indexed-loop
+        trial 2 quarkus-indexed
+        round=3
+        trial 2 spring-indexed-virtual
+        trial 2 spring-indexed
+        trial 2 spring-scan
+        trial 2 spring-indexed-webflux
+        trial 2 quarkus-scan
+        trial 2 quarkus-indexed
+        trial 2 quarkus-indexed-virtual
+        trial 2 quarkus-indexed-loop
+        trial 4 quarkus-indexed
+        trial 4 quarkus-indexed-loop
+        trial 1 quarkus-indexed
+        trial 1 quarkus-indexed-loop
+        ;;
+    profiles)
+        profile=true
+        warm=15; duration=20
+        for app in quarkus-indexed quarkus-indexed-loop spring-indexed spring-indexed-webflux \
+            quarkus-indexed-virtual spring-indexed-virtual quarkus-scan spring-scan; do
+            trial 2 "$app"
+        done
+        ;;
+    probe)
+        # Stress one server vCPU and check the same generator on a less costly path.
+        rate=20000; warm=15; duration=10
+        trial 1 quarkus-indexed
+        trial 4 quarkus-indexed-loop
+        ;;
+esac
+exit "$failed"

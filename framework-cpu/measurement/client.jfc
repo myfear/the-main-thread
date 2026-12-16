@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration version="2.0" label="Quote load generator" description="Client pauses, compilation and thread CPU load" provider="The Main Thread">
+    <event name="jdk.GarbageCollection">
+        <setting name="enabled">true</setting>
+        <setting name="threshold">0 ms</setting>
+    </event>
+    <event name="jdk.GCPhasePause">
+        <setting name="enabled">true</setting>
+        <setting name="threshold">0 ms</setting>
+    </event>
+    <event name="jdk.SafepointBegin">
+        <setting name="enabled">true</setting>
+        <setting name="threshold">0 ms</setting>
+    </event>
+    <event name="jdk.SafepointEnd">
+        <setting name="enabled">true</setting>
+        <setting name="threshold">0 ms</setting>
+    </event>
+    <event name="jdk.Compilation">
+        <setting name="enabled">true</setting>
+        <setting name="threshold">0 ms</setting>
+    </event>
+    <event name="jdk.ThreadCPULoad">
+        <setting name="enabled">true</setting>
+        <setting name="period">1 s</setting>
+    </event>
+    <event name="jdk.DataLoss">
+        <setting name="enabled">true</setting>
+    </event>
+</configuration>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.themainthread</groupId>
+    <artifactId>framework-cpu</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <properties>
+        <substack-article.url>https://www.the-main-thread.com/p/quarkus-spring-boot-java-framework-cpu</substack-article.url>
+    </properties>
+    <modules>
+        <module>quote-core</module>
+        <module>quarkus-app</module>
+        <module>spring-app</module>
+        <module>measurement</module>
+    </modules>
+</project>

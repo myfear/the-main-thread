@@ -1,0 +1,75 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+analyze() {
+  case "$(sed -n 's/^mode=//p' "$1/environment.txt")" in
+    check|comparison|profiles|probe|pressure)
+      java -cp 'measurement/target/classes:measurement/target/hyperfoil-0.30.0/*' \
+        com.themainthread.measure.OpenReport "$1" ;;
+    smoke|benchmark|dispatch|virtual|reactive)
+      echo "Historical shared-quota experiment. Do not use it to rank latency or estimate server capacity." >&2
+      java -cp 'measurement/target/classes:measurement/target/hyperfoil-0.30.0/*' \
+        com.themainthread.measure.Experiment analyze "$1" ;;
+    *) echo "No recognized experiment in $1/environment.txt" >&2; return 2 ;;
+  esac
+}
+
+case ${1:-} in
+  smoke|benchmark|check|comparison|profiles|probe)
+    mode=$1
+    case "$mode" in
+      smoke) mode=check ;;
+      benchmark) mode=comparison ;;
+    esac
+    out=${2:-results/$mode}
+    if [ "$#" -gt 2 ] || [ -e "$out" ]; then
+      echo "Use ./measure $mode with a fresh output directory" >&2
+      exit 2
+    fi
+    if [ "$mode" = comparison ] || [ "$mode" = profiles ] || [ "$mode" = probe ]; then
+      for jar in target/event-loop/quarkus-app/target/quarkus-app/quarkus-run.jar \
+                 target/virtual/quarkus-app/target/quarkus-app/quarkus-run.jar \
+                 target/webflux/spring-app/target/spring-app-1.0.0-SNAPSHOT.jar; do
+        if [ "$mode" = probe ] && [ "${jar#target/event-loop/}" = "$jar" ]; then continue; fi
+        if [ ! -f "$jar" ]; then
+          echo "Missing $jar. Build the variants in the README first." >&2
+          exit 1
+        fi
+      done
+    fi
+    status=0
+    ./measure-suite "$mode" "$out" || status=$?
+    if [ -f "$out/environment.txt" ]; then analyze "$out" || status=1; fi
+    exit "$status" ;;
+  analyze)
+    analyze "${2:-results/comparison}"
+    exit ;;
+  legacy)
+    echo "Historical shared-quota experiment. Do not use it to rank latency or estimate server capacity." >&2
+    shift ;;
+  *) echo "Usage: ./measure check|probe|comparison|profiles|analyze [directory]" >&2; exit 2 ;;
+esac
+
+case ${1:-} in
+  smoke|benchmark) ;;
+  dispatch|virtual|reactive)
+    if [ "$#" -ne 3 ]; then
+      echo "Usage: ./measure legacy $1 output-directory requests-per-second" >&2
+      exit 2
+    fi ;;
+  *) echo "Use ./measure legacy smoke|benchmark|dispatch|virtual|reactive" >&2; exit 2 ;;
+esac
+out=${2:-results/legacy-$1}
+mkdir -p "$out"
+if [ -e "$out/runs" ]; then
+  echo "Choose a fresh output directory. Found $out/runs" >&2
+  exit 1
+fi
+out=$(cd "$out" && pwd)
+image=docker.io/library/eclipse-temurin@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
+exec podman run --rm --network none --cpus=4 --memory=2g \
+  -v "$PWD:/project:ro" -v "$out:/results:rw" -w /project \
+  --entrypoint java "$image" -Xmx512m -XX:ActiveProcessorCount=2 \
+  -cp measurement/target/classes:quote-core/target/classes \
+  com.themainthread.measure.Experiment "$1" /results "${3:-}"

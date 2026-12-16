@@ -1,0 +1,99 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+if [ "$#" -lt 4 ] || [ "$#" -gt 8 ]; then
+    echo "Usage: ./measure-open directory variant server-cpus rate [warmup_seconds [measurement_seconds [round [profiled]]]]" >&2
+    exit 2
+fi
+dir=$1
+variant=$2
+cpus=$3
+rate=$4
+warm=${5:-20}
+seconds=${6:-30}
+round=${7:-1}
+profile=${8:-false}
+case "$cpus" in
+    1) mask=0 ;;
+    2) mask=0-1 ;;
+    4) mask=0-3 ;;
+    *) echo "Use 1, 2 or 4 server CPUs" >&2; exit 2 ;;
+esac
+q=quarkus-app/target/quarkus-app/quarkus-run.jar
+s=spring-app/target/spring-app-1.0.0-SNAPSHOT.jar
+set -- -Xms512m -Xmx512m -XX:+UseG1GC -XshowSettings:system
+case "$variant" in
+    quarkus-scan|quarkus-indexed) jar=$q ;;
+    quarkus-indexed-loop) jar=target/event-loop/$q ;;
+    quarkus-indexed-virtual) jar=target/virtual/$q ;;
+    spring-scan|spring-indexed) jar=$s ;;
+    spring-indexed-virtual) jar=$s; set -- "$@" -Dspring.threads.virtual.enabled=true ;;
+    spring-indexed-webflux) jar=target/webflux/$s ;;
+    *) echo "Unknown variant $variant" >&2; exit 2 ;;
+esac
+case "$variant" in
+    *-scan) strategy=scan ;;
+    *) strategy=indexed ;;
+esac
+# Keep the HTTP/1.1 connections open for the entire trial on Tomcat too.
+if [ "$jar" = "$s" ]; then
+    set -- "$@" -Dserver.tomcat.max-keep-alive-requests=-1
+fi
+case "$profile" in
+    true) set -- "$@" -XX:StartFlightRecording=name=quotes,settings=measurement/cpu.jfc,filename=/results/recording.jfr,dumponexit=true ;;
+    false) ;;
+    *) echo "Use true or false for profiling" >&2; exit 2 ;;
+esac
+if [ ! -f "$jar" ] || [ ! -f measurement/target/hyperfoil-0.30.0/hyperfoil-core-0.30.0.jar ]; then
+    echo "Build the driver and $jar before measuring." >&2
+    exit 1
+fi
+mkdir -p "$(dirname "$dir")"
+mkdir "$dir"
+out=$(cd "$dir" && pwd)
+image=docker.io/library/eclipse-temurin@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677
+echo "$(date -u '+%FT%TZ') $variant cpus=$mask rate=$rate round=$round profile=$profile"
+printf '%s\n' "image=$image" "mask=$mask" "client=4-7" "args=$* -Dpricing.strategy=$strategy -jar $jar" > "$out/launch.txt"
+cleanup() {
+    if [ -n "${observer:-}" ]; then
+        podman stop -t 5 "$observer" >/dev/null || true
+        podman logs "$observer" > "$out/observer.log" 2>&1 || true
+        podman cp "$observer:/tmp/requests.pcap" "$out/requests.pcap" || true
+        podman rm "$observer" >/dev/null || true
+    fi
+    if [ -n "${server:-}" ]; then
+        podman stop -t 5 "$server" >/dev/null || true
+        podman logs "$server" > "$out/server.log" 2>&1 || true
+        podman rm "$server" >/dev/null || true
+    fi
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+server=$(podman run --detach --network none --cpuset-cpus="$mask" --memory=1g \
+    -v "$PWD:/project:ro" -v "$out:/results:rw" -w /project --entrypoint java \
+    "$image" "$@" "-Dpricing.strategy=$strategy" -jar "$jar")
+if [ "${TRACE_ARRIVALS:-0}" = 1 ]; then
+    if [ "$cpus" = 4 ]; then
+        echo "CPU 3 must be free for the observer." >&2
+        exit 2
+    fi
+    # Match the start of POST /quotes on the isolated loopback interface only.
+    observer=$(podman run --detach --network="container:$server" --cpuset-cpus=3 \
+        --cap-drop=ALL --cap-add=NET_RAW --stop-signal=SIGINT localhost/quote-observer:1 \
+        -i lo -p -n -s 128 -B 8192 --time-stamp-precision=nano -w /tmp/requests.pcap \
+        'ip and tcp dst port 8080 and tcp[((tcp[12] & 0xf0) >> 2):4] = 0x504f5354 and tcp[((tcp[12] & 0xf0) >> 2) + 4:4] = 0x202f7175 and tcp[((tcp[12] & 0xf0) >> 2) + 8:4] = 0x6f746573')
+    sleep 1
+    if [ "$(podman inspect --format '{{.State.Running}}' "$observer")" != true ]; then
+        podman logs "$observer" >&2
+        exit 1
+    fi
+fi
+podman run --rm --network="container:$server" --pid="container:$server" --hostname=localhost --cpuset-cpus=4-7 --memory=1g \
+    -v "$PWD:/project:ro" -v "$out:/results:rw" -w /project --entrypoint java \
+    "$image" -Xms512m -Xmx512m -XX:+UseG1GC -XshowSettings:system \
+    -XX:StartFlightRecording=name=generator,settings=measurement/client.jfc,filename=/results/client.jfr,dumponexit=true \
+    -cp 'measurement/target/classes:measurement/target/hyperfoil-0.30.0/*' \
+    com.themainthread.measure.OpenLoad "$variant" "$cpus" "$rate" "$warm" "$seconds" /results "$profile" "$round" "$jar" \
+    > "$out/client.log" 2>&1 || { tail -35 "$out/client.log" >&2; exit 1; }
+grep -E '^(requests|processNanos|clientNanos|pacing99Ms|blockedNanos|serverThrottled|clientThrottled|complete)=' "$out/run.properties"

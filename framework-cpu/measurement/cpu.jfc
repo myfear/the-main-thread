@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration version="2.0" label="Framework CPU" description="Sample Java thread CPU time" provider="The Main Thread">
+    <event name="jdk.CPUTimeSample">
+        <setting name="enabled">true</setting>
+        <setting name="throttle">10ms</setting>
+        <setting name="stackTrace">true</setting>
+    </event>
+    <event name="jdk.CPUTimeSamplesLost">
+        <setting name="enabled">true</setting>
+    </event>
+    <event name="jdk.DataLoss">
+        <setting name="enabled">true</setting>
+    </event>
+</configuration>

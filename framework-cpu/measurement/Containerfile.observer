@@ -1,0 +1,3 @@
+FROM docker.io/library/alpine@sha256:5dda816445facf5f7282dc7689a333278834c74265ba25db2e2eb90509e3a9dd
+RUN apk add --no-cache tcpdump
+ENTRYPOINT ["tcpdump"]
