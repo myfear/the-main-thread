@@ -1,0 +1,9 @@
+{
+  "projectPath" : "shapeshifter-api",
+  "sourceSha" : "c706f3db46f3fa9baa85aa594d23176abdbc8d16",
+  "runNumber" : 245,
+  "runAttempt" : 1,
+  "status" : "no result",
+  "reason" : "Expected build artifact is missing",
+  "tests" : null
+}
