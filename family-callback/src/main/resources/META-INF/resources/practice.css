@@ -1,0 +1,75 @@
+:root {
+    --ink: #2b2b35;
+    --muted: #62616f;
+    --indigo: #2d2786;
+    --line: #d8d6e2;
+    font: 100%/1.5 system-ui, sans-serif;
+    background: #f8f7f3;
+    color: var(--ink);
+    scrollbar-color: #878394 #f8f7f3;
+}
+* { box-sizing: border-box; }
+::selection { color: white; background: #93205f; }
+body { margin: 0 auto; width: min(94%, 56rem); padding: 0 0.6rem 3rem; }
+header, .caption, .sample, .scenarios { display: flex; align-items: center; }
+header, .caption, .sample { justify-content: space-between; gap: 1rem; }
+header { padding: 1.4rem 0; border-bottom: 1px solid var(--line); }
+header strong { font-size: 0.95rem; color: var(--muted); }
+h1, h2, p, blockquote, fieldset { margin: 0; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.45rem); line-height: 1.14; letter-spacing: -0.035em; text-wrap: balance; }
+p { max-width: 67ch; margin-top: 0.65rem; }
+#context { color: var(--muted); font-size: 1.08rem; }
+button, summary { cursor: pointer; font: inherit; font-weight: 600; }
+button {
+    background: transparent;
+    color: var(--indigo);
+    border: 1px solid #878394;
+    border-radius: 0.5rem;
+    min-height: 2.8rem;
+    padding: 0.5rem 1.25rem;
+}
+button:disabled { opacity: 0.55; cursor: wait; }
+button:hover:enabled { background: #e7e5f7; }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover:enabled { background: var(--indigo); color: white; border-color: var(--indigo); }
+:focus-visible { outline: 3px solid #5145c6; outline-offset: 3px; }
+.scenarios { margin: 1.7rem 0 1.35rem; gap: 0.3rem; }
+.scenarios button { border-color: transparent; padding: 0.45rem 0.85rem; font-size: 0.95rem; }
+.comparison { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1.75rem; background: white; border-radius: 0.75rem; overflow: hidden; }
+section { display: flex; flex-direction: column; }
+section + section { border-inline-start: 1px solid var(--line); }
+h2 { font-size: 1.1rem; line-height: 1.3; }
+section h2 { padding: 1.5rem 1.6rem 0; color: var(--indigo); font-size: 0.95rem; }
+blockquote { flex: 1; padding: 0.5rem 1.6rem 1.6rem; font-size: clamp(1.18rem, 2.5vw, 1.45rem); line-height: 1.35; letter-spacing: -0.015em; }
+.sample { background: var(--indigo); color: #dedbff; padding: 0.7rem 1.6rem; font-size: 0.93rem; }
+.sample span { color: white; font: 600 clamp(1.5rem, 4vw, 2rem)/1.4 ui-monospace, monospace; letter-spacing: 0.075em; }
+.caption { margin-top: 0.25rem; color: var(--muted); }
+small, #refresh { font-size: 0.875rem; }
+#refresh, a, summary { color: var(--indigo); text-underline-offset: 0.2em; }
+#refresh { border: 0; text-decoration: underline; padding: 0 0.35rem; flex-shrink: 0; }
+fieldset { border: 0; padding: 0; margin-top: 1.25rem; }
+legend { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.015em; padding: 0 0 0.85rem; }
+fieldset button { margin: 0 0.4rem 0.3rem 0; }
+#result:has(h2:not(:empty)) { margin-top: 1.2rem; background: #eae8fa; border-radius: 0.75rem; padding: 1.25rem; }
+#result p:empty { margin: 0; }
+#result h2 { color: var(--indigo); }
+details { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+summary { width: fit-content; padding: 0.5rem 0; }
+summary:hover { text-decoration: underline; }
+details a { display: inline-block; margin-top: 0.75rem; }
+@media (max-width: 43rem) {
+    header { padding: 1rem 0; }
+    header strong { font-size: 0.8rem; }
+    header img { width: 46%; max-width: 10rem; height: auto; }
+    .scenarios { margin: 1rem 0; }
+    .scenarios button, fieldset button { font-size: 0.9rem; padding-inline: 0.65rem; }
+    #context { font-size: 1rem; }
+    .comparison { grid-template-columns: 1fr; margin-top: 1.25rem; }
+    section + section { border: 0; }
+    section h2 { padding: 1rem 1rem 0; font-size: 0.85rem; }
+    blockquote { font-size: 1.1rem; padding: 0.35rem 1rem 1rem; }
+    .sample { padding: 0.35rem 1rem; font-size: 0.875rem; }
+    small { font-size: 0.8rem; }
+    fieldset { margin-top: 1rem; }
+    legend { font-size: 1.1rem; }
+    fieldset button { margin-right: 0.1rem; }
+}
