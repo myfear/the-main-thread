@@ -1,0 +1,9 @@
+{
+  "projectPath" : "family-callback",
+  "sourceSha" : "4c081a9b56ab0f2cc1d22921046da0a96e36eb97",
+  "runNumber" : 246,
+  "runAttempt" : 1,
+  "status" : "no result",
+  "reason" : "Expected build artifact is missing",
+  "tests" : null
+}
