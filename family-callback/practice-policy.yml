@@ -1,0 +1,10 @@
+# Traffic policy for the packaged practice app. This file contains no agent credentials.
+on_http_request:
+  - expressions:
+      - >-
+        req.method != 'GET' ||
+        !(req.url.uri in ['/', '/practice.css', '/practice.js', '/wordmark.png', '/mark.png', '/api/practice'])
+    actions:
+      - type: deny
+        config:
+          status_code: 404

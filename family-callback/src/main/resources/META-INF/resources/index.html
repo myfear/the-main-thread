@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family callback · The Main Thread</title>
+  <link rel="icon" href="mark.png">
+  <link rel="stylesheet" href="practice.css">
+  <script defer src="practice.js"></script>
+</head>
+<body>
+  <header>
+    <img src="wordmark.png" width="189" height="36" alt="The Main Thread">
+    <strong>Family callback</strong>
+  </header>
+  <main>
+    <div class="scenarios" role="group" aria-label="Choose a situation">
+      <button type="button" aria-pressed="true" data-scene="pickup">After practice</button>
+      <button type="button" aria-pressed="false" data-scene="payment">Urgent payment</button>
+    </div>
+    <h1 id="question">Which message came from Dad?</h1>
+    <p id="context">You’re waiting with your coach. Imagine getting either of these voice messages. Both sound like Dad.</p>
+    <div class="comparison">
+      <section>
+        <h2>Message A</h2>
+        <blockquote id="first">“I’m running late. Wait inside with your coach. I’ll come in.”</blockquote>
+        <div class="sample">Practice code <span>—</span></div>
+      </section>
+      <section>
+        <h2>Message B</h2>
+        <blockquote id="second">“I’m running late. Go out to the car park. I’ve sent a friend.”</blockquote>
+        <div class="sample">Practice code <span>—</span></div>
+      </section>
+    </div>
+    <div class="caption">
+      <small id="status" role="status">Getting a public sample…</small>
+      <button type="button" id="refresh" disabled>Refresh code</button>
+    </div>
+    <noscript>Enable JavaScript to load the practice code and try an answer.</noscript>
+    <fieldset id="answers" disabled>
+      <legend>What can you tell from the code?</legend>
+      <button type="button" value="a">It’s A</button>
+      <button type="button" value="b">It’s B</button>
+      <button type="button" value="unsure">I can’t tell</button>
+    </fieldset>
+    <div id="result" role="status" aria-atomic="true">
+      <h2 id="verdict"></h2>
+      <p id="reason"></p>
+      <p id="fallback"></p>
+    </div>
+    <details>
+      <summary>Where do the digits come from?</summary>
+      <p>Java calculates one six-digit code from a public test key and a 30-second time window. We put it beside both messages. Neither the voice nor the words enter the calculation.</p>
+      <p>The sample stays put until you refresh. Everyone can get it. Never use it as a family password or share an account login code.</p>
+      <a href="/api/practice">Get a fresh sample as JSON</a>
+    </details>
+  </main>
+</body>
+</html>
