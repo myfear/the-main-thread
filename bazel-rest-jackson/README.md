@@ -1,6 +1,6 @@
 # Build a Quarkus JSON endpoint with Bazel
 
-Companion to [Bazel for Java Developers: Build a Quarkus App](https://www.the-main-thread.com/p/bazel-quarkus-build).
+Companion to [Your First Bazel Build: A Quarkus REST API](https://www.the-main-thread.com/p/bazel-quarkus-build).
 
 This example builds one Quarkus REST endpoint with Jackson. `GET /hello` returns:
 
@@ -8,8 +8,9 @@ This example builds one Quarkus REST endpoint with Jackson. `GET /hello` returns
 {"message":"Hello from Bazel"}
 ```
 
-The application uses Java 25, Quarkus 3.40.1, Bazel 7.7.1, and Quarkus Bazel
-rules 0.8.0. It needs no database or container engine.
+The application uses Java 25, Quarkus 3.40.2, Bazel 7.7.1, and
+[`rules_quarkus` 1.0.2](https://registry.bazel.build/modules/rules_quarkus/1.0.2/).
+It needs no database or container engine.
 
 The commands were validated on macOS with Apple Silicon.
 
@@ -203,6 +204,18 @@ graph to determine the actions needed. Here `java_library` compiles the Java
 source, while `quarkus_app` adds Quarkus augmentation and packaging. The extra
 build declarations make these inputs and relationships explicit.
 
+## Update an earlier checkout
+
+If you copied the 0.8.0 example, update both [MODULE.bazel](MODULE.bazel)
+and [BUILD.bazel](BUILD.bazel). The old module no longer receives releases.
+The [migration guide](https://github.com/quarkusio/quarkus-bazel-rules/blob/v1.0.2/docs/migrations/migration-1.0.md)
+explains the name change. In this example, `rules_quarkus` supplies the
+extension. Its generated repository is `@quarkus`, so the build loads the
+application and test rules from `@quarkus//:defs.bzl`.
+
+If you pulled the updated files and both lockfiles from Git, you can build
+and test immediately. If you updated the files by hand, follow the steps below.
+
 ## Update Java dependencies
 
 After changing Maven coordinates or the BOM in `MODULE.bazel`, regenerate the
@@ -212,9 +225,10 @@ Java lockfile:
 REPIN=1 bazel run @maven//:pin
 ```
 
-Review the lockfile changes and rerun the tests. Rules 0.8.0 require one of their
-exact supported Quarkus versions; keep the BOM and `quarkus.toolchain` version
-aligned. See the [rules release notes](https://github.com/quarkusio/quarkus-bazel-rules/releases/tag/v0.8.0).
+Run `bazel build //:app` to refresh `MODULE.bazel.lock`, review both lockfiles,
+and rerun the tests. The [1.0.2 release](https://github.com/quarkusio/quarkus-bazel-rules/releases/tag/v1.0.2)
+supports Quarkus 3.33.5 and 3.40.2. This example uses 3.40.2 for both the
+platform BOM and `quarkus.toolchain`.
 
 ## Troubleshoot setup
 

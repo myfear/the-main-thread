@@ -1,5 +1,5 @@
 load("@rules_java//java:java_library.bzl", "java_library")
-load("@rules_quarkus//quarkus:defs.bzl", "quarkus_app", "quarkus_integration_test", "quarkus_test")
+load("@quarkus//:defs.bzl", "quarkus_app", "quarkus_integration_test", "quarkus_test")
 
 exports_files(["maven_install.json"])
 
