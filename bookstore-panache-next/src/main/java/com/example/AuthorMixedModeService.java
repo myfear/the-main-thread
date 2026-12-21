@@ -2,82 +2,79 @@ package com.example;
 
 import java.util.List;
 
-import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
-import io.quarkus.hibernate.reactive.panache.common.runtime.SessionOperations;
+import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
 public class AuthorMixedModeService {
 
-    @Inject
-    Author.Repo repo;
-    @Inject
-    Author.ReadRepo readRepo;
+    private final Author.Repo repo;
+    private final Author.ReadRepo readRepo;
 
-    // Blocking managed — dirty check, no explicit update()
+    public AuthorMixedModeService(Author.Repo repo, Author.ReadRepo readRepo) {
+        this.repo = repo;
+        this.readRepo = readRepo;
+    }
+
     @Transactional
     public Author createAuthor(String name, String country) {
-        Author a = new Author();
-        a.name = name;
-        a.country = country;
-        repo.persist(a);
-        return a;
+        Author author = new Author();
+        author.name = name;
+        author.country = country;
+        repo.persist(author);
+        return author;
     }
 
     @Transactional
     public void renameAuthor(Long id, String newName) {
-        Author a = repo.findById(id);
-        if (a == null)
+        Author author = repo.findById(id);
+        if (author == null) {
             throw new NotFoundException();
-        a.name = newName;
+        }
+        author.name = newName;
     }
 
-    // Blocking stateless — explicit insert/update; each stateless operation runs in its own transaction
+    @Transactional
     public void bulkImport(List<Author> authors) {
-        authors.forEach(a -> a.statelessBlocking().insert());
+        authors.forEach(author -> author.record().insert());
     }
 
+    @Transactional
     public void bulkUpdateCountry(List<Author> authors, String country) {
-        authors.forEach(a -> {
-            a.country = country;
-            a.statelessBlocking().update();
+        authors.forEach(author -> {
+            author.country = country;
+            author.record().update();
         });
     }
 
-    // Reactive managed — non-blocking, dirty check
-    @WithTransaction
+    @Transactional
     public Uni<Author> createAuthorReactive(String name, String country) {
-        Author a = new Author();
-        a.name = name;
-        a.country = country;
-        return a.managedReactive().persist().replaceWith(a);
+        Author author = new Author();
+        author.name = name;
+        author.country = country;
+        return author.managedReactive().persist().replaceWith(author);
     }
 
-    @WithTransaction
+    @Transactional
     public Uni<Void> renameAuthorReactive(Long id, String newName) {
-        Author a = repo.findById(id);
-        if (a == null)
-            return Uni.createFrom().failure(new NotFoundException());
-        a.name = newName;
-        return Uni.createFrom().voidItem();
+        return repo.managedReactive().findById(id)
+                .onItem().ifNull().failWith(NotFoundException::new)
+                .invoke(author -> author.name = newName)
+                .replaceWithVoid();
     }
 
-    // Reactive stateless — use SessionOperations or @WithTransaction(stateless = true)
+    @Transactional
     public Uni<List<Author>> getCatalogByCountry(String country) {
-        return SessionOperations.withStatelessTransaction(() -> readRepo.catalog(country));
+        return readRepo.catalog(country);
     }
 
+    @Transactional
     public Uni<Void> bulkImportReactive(List<Author> authors) {
-        return SessionOperations.withStatelessTransaction(() ->
-                Uni.join()
-                        .all(authors.stream()
-                                .map(a -> a.statelessReactive().insert())
-                                .toList())
-                        .andFailFast()
-                        .replaceWithVoid());
+        return Multi.createFrom().iterable(authors)
+                .onItem().call(author -> author.recordReactive().insert())
+                .collect().asList().replaceWithVoid();
     }
 }

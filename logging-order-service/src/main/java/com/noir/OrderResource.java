@@ -6,7 +6,6 @@ import com.noir.audit.AuditService;
 import com.noir.payments.PaymentService;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -20,11 +19,13 @@ public class OrderResource {
 
     private static final Logger LOG = Logger.getLogger(OrderResource.class);
 
-    @Inject
-    PaymentService paymentService;
+    private final PaymentService paymentService;
+    private final AuditService auditService;
 
-    @Inject
-    AuditService auditService;
+    public OrderResource(PaymentService paymentService, AuditService auditService) {
+        this.paymentService = paymentService;
+        this.auditService = auditService;
+    }
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)

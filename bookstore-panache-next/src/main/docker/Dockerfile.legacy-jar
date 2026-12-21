@@ -7,20 +7,20 @@
 #
 # Then, build the image with:
 #
-# docker build -f src/main/docker/Dockerfile.legacy-jar -t quarkus/bookstore-panache-next-legacy-jar .
+# podman build -f src/main/docker/Dockerfile.legacy-jar -t quarkus/bookstore-panache-next-legacy-jar .
 #
 # Then run the container using:
 #
-# docker run -i --rm -p 8080:8080 quarkus/bookstore-panache-next-legacy-jar
+# podman run -i --rm -p 8080:8080 quarkus/bookstore-panache-next-legacy-jar
 #
-# If you want to include the debug port into your docker image
+# If you want to include the debug port into your container image
 # you will have to expose the debug port (default 5005 being the default) like this :  EXPOSE 8080 5005.
 # Additionally you will have to set -e JAVA_DEBUG=true and -e JAVA_DEBUG_PORT=*:5005
 # when running the container
 #
 # Then run the container using :
 #
-# docker run -i --rm -p 8080:8080 quarkus/bookstore-panache-next-legacy-jar
+# podman run -i --rm -p 8080:8080 quarkus/bookstore-panache-next-legacy-jar
 #
 # This image uses the `run-java.sh` script to run the application.
 # This scripts computes the command line to execute your Java application, and
@@ -80,7 +80,7 @@
 # You can find more information about the UBI base runtime images and their configuration here:
 # https://rh-openjdk.github.io/redhat-openjdk-containers/
 ###
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24
+FROM registry.access.redhat.com/ubi9/openjdk-25-runtime:1.24
 
 ENV LANGUAGE='en_US:en'
 
