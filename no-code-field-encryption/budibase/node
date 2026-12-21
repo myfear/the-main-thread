@@ -1,0 +1,7 @@
+#!/bin/sh
+# PM2 passes an IPC descriptor through LiteLLM. Prisma starts Node after
+# closing that descriptor. Only drop the stale reference in that case.
+if [ -n "${NODE_CHANNEL_FD:-}" ] && [ ! -e "/proc/self/fd/$NODE_CHANNEL_FD" ]; then
+    unset NODE_CHANNEL_FD
+fi
+exec /usr/local/bin/node "$@"
