@@ -1,0 +1,15 @@
+{
+  "projectPath" : "jackson-deep-dive",
+  "sourceSha" : "4cbd4ffbe0c93c997427a6d2ef141b19525039ce",
+  "runNumber" : 249,
+  "runAttempt" : 1,
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 3,
+    "passed" : 3,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
+}
