@@ -174,3 +174,25 @@ condition = "AND"
 paths = ['^webauthn-passkey-demo/src/main/resources/application\.properties$']
 regexTarget = "secret"
 regexes = ['^whrCQOhdqYB6GDJ2ZAJy2VbFLmPCI1WK13pCOdiv2RQ=$']
+
+[[allowlists]]
+description = "Budibase vendor lab public procurement login for local HTTP examples"
+targetRules = ["curl-auth-user"]
+condition = "AND"
+paths = [
+    '^no-code-field-encryption/README\.md$',
+    '^no-code-field-encryption/no-code-field-encryption\.zip!no-code-field-encryption/README\.md$',
+]
+regexTarget = "secret"
+regexes = ['^procurement:local-demo$']
+
+[[allowlists]]
+description = "Budibase vendor lab fixed bytes 0 through 31 for Quarkus tests only"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+    '^no-code-field-encryption/src/main/resources/application\.properties$',
+    '^no-code-field-encryption/no-code-field-encryption\.zip!no-code-field-encryption/src/main/resources/application\.properties$',
+]
+regexTarget = "secret"
+regexes = ['^AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=$']
