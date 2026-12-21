@@ -2,7 +2,6 @@ package com.example;
 
 import java.util.List;
 
-import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -21,16 +20,20 @@ import jakarta.ws.rs.core.Response;
 @Consumes(MediaType.APPLICATION_JSON)
 public class AuthorResource {
 
-    // Inject via the nested interface type
-    @Inject
-    Author.Repo repo;
+    private final Author.Repo repo;
+
+    public AuthorResource(Author.Repo repo) {
+        this.repo = repo;
+    }
 
     @GET
+    @Transactional
     public List<Author> list() {
         return repo.listAll();
     }
 
     @GET
+    @Transactional
     @Path("/country/{country}")
     public List<Author> byCountry(@PathParam("country") String country) {
         return repo.findByCountry(country);
@@ -48,8 +51,9 @@ public class AuthorResource {
     @Transactional
     public Author update(@PathParam("id") Long id, Author patch) {
         Author existing = repo.findById(id);
-        if (existing == null)
+        if (existing == null) {
             throw new NotFoundException();
+        }
         existing.name = patch.name;
         existing.country = patch.country;
         // Managed session: no explicit update() — dirty check handles it
