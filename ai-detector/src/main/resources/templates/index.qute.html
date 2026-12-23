@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI writing detector experiment</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+    <img src="/main-thread-wordmark.png" alt="The Main Thread" width="189" height="36">
+    <h1>AI writing detector experiment</h1>
+    <p>Try changing a sentence break. These rules describe your text. They can’t identify the author or detect a watermark.</p>
+    <div class="experiment">
+        <form action="/" method="post">
+            <label for="text">English text</label>
+            <textarea name="text" id="text" rows="5" required aria-describedby="hint"
+                      placeholder="I read the logs. Then I restarted Quarkus.">{text}</textarea>
+            <p id="hint">Use a short passage. Ollama embeds it along with both reference sentences.</p>
+            <button type="submit">Analyze text</button>
+            {#if error}<p role="alert">{error}</p>{/if}
+        </form>
+        <section>
+            {#if result}
+            <h2>Matched rules</h2>
+            <ul>
+                {#for match in result.matches}
+                <li>{match}</li>
+                {#else}
+                <li>No rules matched</li>
+                {/for}
+            </ul>
+            <dl>
+                <div><dt>Sentences</dt><dd>{result.stats.sentences}</dd></div>
+                <div><dt>Words</dt><dd>{result.stats.words}</dd></div>
+                <div><dt>Words per sentence</dt><dd>{mean}</dd></div>
+                <div><dt>Sentence length deviation</dt><dd>{#if result.stats.sentences > 1}{spread}{#else}One sentence{/if}</dd></div>
+                <div><dt>Distinct word ratio</dt><dd>{diversity}</dd></div>
+                <div><dt>Words on the list</dt><dd>{result.stats.termHits}</dd></div>
+                <div><dt>Similarity gap</dt><dd>{gap}</dd></div>
+            </dl>
+            {#else}
+            <h2>What triggers a match?</h2>
+            <ul>
+                <li>At least two sentences with a sample standard deviation below three words.</li>
+                <li>A word on a fixed list, such as “overall” or “crucial”.</li>
+                <li>A positive similarity gap.</li>
+            </ul>
+            {/if}
+            <p>The gap is the cosine similarity to the technology sentence minus the similarity to the ocean sentence.</p>
+        </section>
+    </div>
+    <section class="references">
+        <h2>Reference sentences</h2>
+        <p><strong>Technology</strong> {technology}</p>
+        <p><strong>Ocean</strong> {ocean}</p>
+    </section>
+</main>
+<script>
+    const button = document.querySelector('button');
+    button.form.addEventListener('submit', () => {
+        button.disabled = true;
+        button.textContent = 'Analyzing…';
+    });
+    window.addEventListener('pageshow', () => {
+        button.disabled = false;
+        button.textContent = 'Analyze text';
+    });
+</script>
+</body>
+</html>
