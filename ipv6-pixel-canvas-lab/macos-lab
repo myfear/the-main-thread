@@ -1,0 +1,108 @@
+#!/bin/bash
+# Keep Java unprivileged. Only macOS tools below may run via sudo.
+set -euo pipefail
+cd "$(dirname "$0")"
+[[ $(uname -s) == Darwin && $EUID -ne 0 ]] || { echo "Run as a regular macOS user." >&2; exit 1; }
+export LC_ALL=C
+prefix=fd42:7069:7865:1
+pink=$prefix:a:14:ffdc:0067
+cyan=$prefix:b:15:ff00:c8c8
+outside=$prefix:80:14:ffdc:0067
+network=$prefix::/64
+mode=${1:-help}
+created=""
+probe() {
+    java --enable-native-access=ALL-UNNAMED -cp 'target/classes:target/quarkus-app/lib/main/*:target/quarkus-app/lib/boot/*' com.example.Probe "$@"
+}
+local_route() {
+    # ifconfig omits the leading zeroes of the final field in our pink addresses.
+    local canonical=${1/:0067/:67}
+    /sbin/ifconfig lo0 | awk -v ip="$canonical" '
+        $1=="inet6" && $2==ip && $3=="prefixlen" && $4==128 && !/tentative|duplicated/ {ok=1}
+        END {exit !ok}' || return 1
+    /sbin/route -n get -inet6 "$1" 2>/dev/null |
+        awk '$1=="interface:" && $2=="lo0" {ok=1} END {exit !ok}'
+}
+send() {
+    local_route "$1" || { echo "Refusing to ping $1 without a local /128 and lo0 route." >&2; return 1; }
+    echo "lo0 verified for $1" >&2
+    /sbin/ping6 -B lo0 -c 1 "$1" | grep 'packets transmitted'
+}
+case "$mode" in
+    pink) send "$pink"; exit ;;
+    cyan) send "$cyan"; exit ;;
+    outside) send "$outside"; exit ;;
+    preflight|run) ;;
+    *) echo "Usage: ./macos-lab preflight|run|pink|cyan|outside" >&2; exit 2 ;;
+esac
+probe
+routes=$(/usr/sbin/netstat -nr -f inet6)
+if grep -Eiq "^$prefix(:|/|[[:space:]])" <<< "$routes"; then
+    echo "Lab prefix already in use. No changes made." >&2
+    exit 1
+fi
+# Reject a covering VPN/LAN route as well as an exact match.
+existing=$(/sbin/route -n get -inet6 "$pink" 2>&1 || true)
+if ! grep -Eq 'mask: default|destination: default|not in table|Network is unreachable' <<< "$existing"; then
+    echo "Cannot confirm a free prefix. No changes made." >&2
+    exit 1
+fi
+/usr/bin/sudo -v
+cleanup() {
+    local status=$?
+    trap - EXIT
+    # Ctrl-C can also stop a downstream tee. Finish all removals even on a broken pipe.
+    trap '' INT TERM HUP PIPE
+    set +e
+    if [[ -w /dev/tty ]] && ( : >/dev/tty ) 2>/dev/null; then
+        exec >/dev/tty 2>&1
+    fi
+    for address in $created; do
+        if /usr/bin/sudo /sbin/ifconfig lo0 inet6 "$address" -alias; then
+            echo "Removed $address" || true
+        else
+            echo "Check lo0 and remove $address manually." >&2
+            status=1
+        fi
+    done
+    exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP PIPE
+add_alias() {
+    /usr/bin/sudo /sbin/ifconfig lo0 inet6 "$1" prefixlen 128 alias
+    created="$1 $created"
+    echo "Added $1/128"
+    for attempt in {1..30}; do
+        if local_route "$1"; then
+            return
+        fi
+        sleep 0.1
+    done
+    echo "Address did not become ready." >&2
+    exit 1
+}
+check_echo() {
+    local target=$1
+    local filter="ip6 and host $target and ip6[6] = 58 and (ip6[40] = 128 or ip6[40] = 129)"
+    echo "Checking $target. Press Ctrl-C if capture stalls."
+    (sleep 1; send "$target") &
+    local sender=$!
+    /usr/bin/sudo -n /usr/sbin/tcpdump -pni lo0 -s 52 -U -c 2 -w - "$filter" |
+        probe "$target"
+    wait "$sender"
+}
+if [[ $mode == preflight ]]; then
+    check_echo ::1
+fi
+add_alias "$pink"
+add_alias "$cyan"
+add_alias "$outside"
+if [[ $mode == preflight ]]; then
+    check_echo "$pink"
+else
+    filter="ip6 and dst net $network and ip6[6] = 58 and ip6[40] = 128 and ip6[41] = 0"
+    /usr/bin/sudo -n /usr/sbin/tcpdump -pni lo0 -s 52 -U -w - "$filter" |
+        java --enable-native-access=ALL-UNNAMED -Dquarkus.http.host=127.0.0.1 \
+            -Dlab.capture=pipe -jar target/quarkus-app/quarkus-run.jar
+fi

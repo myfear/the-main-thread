@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPv6 pixel canvas · The Main Thread</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="canvas.js"></script>
+</head>
+<body>
+  <header>
+    <strong>The <span>Main</span> Thread</strong>
+    <span id="connection" role="status">Connecting…</span>
+  </header>
+  <main>
+    <h1>IPv6 pixel canvas</h1>
+    <p id="capture" role="status">Checking capture on lo0…</p>
+    <div class="workspace">
+      <section aria-label="Canvas">
+        <div class="board">
+          <canvas width="128" height="64" tabindex="0" aria-label="128 by 64 pixels"
+                  aria-describedby="hint"></canvas>
+          <div id="cursor" hidden></div>
+        </div>
+        <div class="legend">
+          <span id="hint">Select a pixel or use the arrow keys to inspect it.</span>
+          <span>Frame <b id="sequence">—</b></span>
+        </div>
+      </section>
+      <aside>
+        <h2>Pixel inspector</h2>
+        <div aria-live="polite">
+          <p id="position">No selection</p>
+          <div class="paint"><i id="swatch"></i><code id="color">Unpainted</code></div>
+          <h3>IPv6 destination</h3>
+          <code id="address">Waiting for the first pixel.</code>
+        </div>
+        <label><input id="follow" type="checkbox" checked> Follow incoming pixels</label>
+      </aside>
+    </div>
+    <section class="activity">
+      <h2>Capture activity</h2>
+      <dl>
+        <div><dt>Received</dt><dd id="received">—</dd></div>
+        <div><dt>Rejected</dt><dd id="rejected">—</dd></div>
+        <div><dt>Applied</dt><dd id="applied">—</dd></div>
+        <div><dt>Coalesced</dt><dd id="coalesced">—</dd></div>
+        <div><dt>Dropped</dt><dd id="dropped">—</dd></div>
+        <div><dt>Observers</dt><dd id="observers">—</dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>
