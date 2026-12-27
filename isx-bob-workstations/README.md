@@ -1,149 +1,118 @@
 # IBM Bob in disposable ISX workstations
 
-Run two IBM Bob coding tasks in separate Linux workstations, then fetch their commits into a local Git checkout. ISX copies the same Quarkus application into each workstation and supplies Bob authentication through a host proxy.
+Give two Bob Shell sessions copies of the same Java application, then fetch their commits for review on your Mac. The [walkthrough on The Main Thread](https://www.the-main-thread.com/p/ibm-bob-isx-workstations) explains how ISX separates each task from the host checkout.
 
-Read the tutorial: [IBM Bob with ISX: Disposable Linux Workstations](https://www.the-main-thread.com/p/ibm-bob-isx-workstations).
+The starting application uses Quarkus 3.39.1 and JDK 25. `GET /catalog` lists three products. `GET /shipping/quote` returns `{"service":"standard","price":12}`. The [catalog prompt](lab/prompts/catalog-search.md) and [shipping prompt](lab/prompts/express-shipping.md) describe the two features Bob will add.
 
-The starting application uses Java 21 and Quarkus 3.39.1. `GET /catalog` returns three products, and `GET /shipping/quote` returns a standard quote priced at 12. The supplied prompts ask Bob to add catalog search and express shipping. Those features are tasks for the agents; they are not implemented in the starting application.
+## Set up the Mac
 
-## Prerequisites
+Use an Apple Silicon Mac with macOS 15 or later, Homebrew, Git with a commit identity, and a JDK 25 for local verification. These instructions target ISX 0.6.7 and Bob Shell 2.2.0. ISX installs Bob in the guests, so the version can change with a new template build.
 
-For the workstation workflow, use an Apple Silicon Mac with macOS 15 or later, Homebrew, Git, and an IBM Bob inference API key. Configure your Git commit identity before cherry-picking changes. Review and accept IBM's applicable license terms when initializing Bob.
-
-To build and test the application directly on your host, install JDK 21. The Maven wrapper downloads Maven with a pinned checksum. The template supplies Java, Maven, Bob, and Podman inside the guest.
-
-The template follows the tutorial's ISX 0.3.10 and Bob Shell 2.0.5 setup. It pins Temurin 21.0.12.1+1 for the Linux guest. Keep Java 21 when following these steps so the build target and guest tools match.
-
-## Build and run the starting application
-
-From the companion directory, build the application and run both the application tests and packaged JAR tests:
-
-```bash
-cd lab
-./mvnw -B verify -DskipITs=false
-java -jar target/quarkus-app/quarkus-run.jar
-```
-
-In another terminal, request the two endpoints:
-
-```bash
-curl http://localhost:8080/catalog
-curl http://localhost:8080/shipping/quote
-```
-
-The catalog contains `Robot arm`, `Conveyor belt`, and `Safety sensor`. The shipping response is `{"service":"standard","price":12}`. Stop the application with Ctrl+C before continuing. The remaining host commands run from the companion directory, one level above `lab`.
-
-## Prepare the workstation template
-
-Install and initialize ISX:
+From a fresh clone, start in `isx-bob-workstations`. If you already have ISX, upgrade the formula and check `isx doctor` before rebuilding. For a first installation, run
 
 ```bash
 brew install Sanne/tap/incus-spawn
 isx init
 ```
 
-Configure the Bob credential during initialization. ISX keeps it in `~/.config/incus-spawn/config.yaml` on the host. The workstations use `BOB_API_KEY=bob-placeholder`, and the host HTTPS proxy supplies the real authentication. The optional VM and proxy services start at login if you enable them.
+Select Bob, configure your IBM Bob inference credential and review the IBM license terms. You can skip GitHub, sharing your Git identity and opening the example agent. The lab runner supplies its own commit identity. Keep the VM and proxy running. If you declined login services, run `isx vm start` and then `isx proxy start` in a separate terminal.
 
-Create a standalone source repository and build the template:
+If you used the earlier template, leave out its manual Bob environment override. ISX supplies an instance-specific [credential proof](https://isx.run/docs/credential-proofs) in the guest login environment. Treat the proof as sensitive. The guest can make billable requests through the proxy.
+
+## Create a standalone repository
+
+Start with an unused `~/bob-lab` directory name. Stop if the directory exists. Run these commands from the companion directory in the Git clone.
 
 ```bash
-./scripts/prepare-source.sh
-isx build tpl-mainthread-bob21 --yes
+mkdir ~/bob-lab
+git archive HEAD lab | tar -x -C ~/bob-lab --strip-components=1
+git -C ~/bob-lab init -b main
+git -C ~/bob-lab add .
+git -C ~/bob-lab commit -m 'Start the Bob lab'
 ```
 
-The preparation script copies the application source, build files, prompts, and task runner into `.local/parallel-bob-lab`. It creates a starting commit and saves `.local/baseline.bundle` for the later host clone. Existing snapshots are preserved: the script refuses to overwrite one.
+The archive contains just the committed files in `lab/`. For a project with its own Git repository, you can skip this step and change `host-source` to point to a complete local checkout. ISX exports **all local branches and tags with their reachable history**, including unpushed commits. Uncommitted edits stay on the host. Review what the agent will receive before building.
 
-The template at `.incus-spawn/images/bob-lab.yaml` uses `mode: copy` to put that repository in `~/parallel-bob-lab`. The custom tools install Temurin and use Fedora's Java trust store so Maven can trust the ISX proxy certificate authority. The template also downloads the application's Maven dependencies by running its tests.
+## Build and branch the template
 
-ISX 0.3.10's built-in Bob tool exports `BOBSHELL_API_KEY`; Bob Shell 2.0.5 uses `BOB_API_KEY` for `bob run`. The template sets the latter to the placeholder. Keep the real credential out of the template, prompts, and repository.
-
-## Create a workstation for each task
-
-Create two instances with separate filesystems and two CPUs and 4 GB of memory each:
+Review [bob-lab.yaml](bob-lab.yaml). The [host-source setting](https://github.com/Sanne/incus-spawn/blob/v0.6.7/docs/TEMPLATES.md#host-sources) requires a trusted template. Install it in your personal ISX images directory. If the file exists, check it before replacing it.
 
 ```bash
-isx branch mt-catalog-agent --from tpl-mainthread-bob21 --cpu 2 --memory 4GB
-isx branch mt-shipping-agent --from tpl-mainthread-bob21 --cpu 2 --memory 4GB
-isx list
+isx validate bob-lab.yaml
+mkdir -p ~/.config/incus-spawn/images
+cp -i bob-lab.yaml ~/.config/incus-spawn/images/
+isx build tpl-bob-lab --yes
 ```
 
-On the Mac, these Incus system containers share the Linux appliance's kernel. Each instance receives its own copied repository and Maven cache. Open an interactive shell when you need to inspect an instance:
+The host access warning identifies `~/bob-lab`. The build installs Fedora's OpenJDK 25 and uses the project's Maven wrapper to run the two baseline tests. A successful build ends with `tpl-bob-lab built`. A warning about the missing Git identity is expected if you skipped identity setup.
 
 ```bash
-isx shell mt-catalog-agent
+isx branch mt-catalog --from tpl-bob-lab --cpu 2 --memory 4GB --format=plain
+isx branch mt-shipping --from tpl-bob-lab --cpu 2 --memory 4GB --format=plain
+git -C ~/bob-lab remote -v
+isx exec mt-catalog -- bob --version
 ```
 
-## Run the Bob tasks
+Both instances start in `/home/agentuser/bob-lab`. Each gets a copy of the repository and the populated Maven cache. Look for an `isx://` remote for each instance in the host repository. The two containers share the appliance kernel.
 
-From a host terminal in the companion directory, start both SSH sessions:
+## Run the two tasks
+
+Run the commands in separate terminals to let both sessions proceed at once.
 
 ```bash
-ssh -F "$HOME/.config/incus-spawn/ssh/config" mt-catalog-agent \
-  'bash -lc "bash ~/parallel-bob-lab/scripts/run-task.sh catalog"' \
-  > .local/catalog-run.log 2>&1 &
-catalog_pid=$!
-
-ssh -F "$HOME/.config/incus-spawn/ssh/config" mt-shipping-agent \
-  'bash -lc "bash ~/parallel-bob-lab/scripts/run-task.sh shipping"' \
-  > .local/shipping-run.log 2>&1 &
-shipping_pid=$!
-
-wait "$catalog_pid"
-wait "$shipping_pid"
+isx exec mt-catalog -- bash scripts/run-task.sh catalog
 ```
 
-The runner reads the matching prompt from `lab/prompts/`, allows up to 20 turns and one Bobcoin per task, and disables MCP and subagents. `bob run` pre-approves tool calls inside the guest. The cost limit bounds each Bob session's spending; the placeholder still allows requests through the host proxy.
-
-After Bob finishes, the runner repeats the application tests, checks whitespace, and commits the changed Java source and tests. A failed Bob session or test stops the runner before its commit. Session output stays in the guest's `~/run-results`, outside its repository; the host SSH logs stay in `.local/`.
-
-## Fetch and review the changes
-
-Keep both workstations running while fetching their feature branches:
-
 ```bash
-./scripts/fetch-results.sh
-less .local/catalog.diff
-less .local/shipping.diff
+isx exec mt-shipping -- bash scripts/run-task.sh shipping
 ```
 
-The fetch script creates `.local/review` from the baseline bundle, adds the workstations as `isx://` Git remotes, and saves each fetched commit ID. It refuses to overwrite an existing review checkout.
+[Non-interactive Bob sessions](https://bob.ibm.com/docs/shell/getting-started/start-bobshell-non-interactive) pre-approve tools. The [guest runner](lab/scripts/run-task.sh) limits each session to 20 turns and one Bobcoin, disables MCP and subagents, repeats the tests, checks staged whitespace and commits on a feature branch. Check that each command exits successfully and prints a commit. For a failure, inspect the guest with `isx shell mt-catalog` or `isx shell mt-shipping` before retrying in a fresh branch of the template.
 
-Inspect how the catalog handles missing, blank, and case-insensitive queries, and how shipping handles express and unsupported speeds. Building the fetched project executes its code, so read the diffs before accepting the changes.
+## Review and test the commits
 
-To accept both commits into the host review checkout and test the resulting application:
+Keep both instances running. Fetch into local branches so each result survives removal of its ISX remote.
 
 ```bash
-catalog_commit=$(cat .local/catalog-commit.txt)
-shipping_commit=$(cat .local/shipping-commit.txt)
-git -C .local/review cherry-pick "$catalog_commit" "$shipping_commit"
-cd .local/review
+cd ~/bob-lab
+git fetch mt-catalog feature/catalog-search:review/catalog
+git fetch mt-shipping feature/express-shipping:review/shipping
+git log --oneline main..review/catalog
+git diff main review/catalog
+git log --oneline main..review/shipping
+git diff main review/shipping
+```
+
+Expect one commit per task, limited to its resource and test. Check for case-insensitive matches on both product name and SKU, and for all three products on a blank query. Express shipping should cost 24, standard shipping 12, and an unknown speed should return HTTP 400. Review the code before executing it on the host.
+
+To accept both reviewed commits, start a separate branch from the baseline.
+
+```bash
+git switch -c combined main
+git cherry-pick review/catalog review/shipping
 ./mvnw -B verify -DskipITs=false
+java -jar target/quarkus-app/quarkus-run.jar
 ```
 
-You can instead accept one commit, edit a change, or leave it aside. The saved commit IDs identify the versions you fetched even if an agent later changes its branch.
-
-## Remove the workstations
-
-After fetching the commits you want to keep, remove the two instances:
+The same verification and launch commands run the original application from the companion's `lab/` directory. With the combined application running, try these requests in another terminal.
 
 ```bash
-isx destroy mt-catalog-agent --skip-confirmation
-isx destroy mt-shipping-agent --skip-confirmation
+curl 'http://localhost:8080/catalog?q=ROBot'
+curl 'http://localhost:8080/catalog?q=U-2'
+curl 'http://localhost:8080/shipping/quote?speed=express'
+curl -i 'http://localhost:8080/shipping/quote?speed=overnight'
 ```
 
-The host review checkout retains the commits. The stopped template remains available for another task:
+Expect just Robot arm, just Conveyor belt, an express quote for 24 and HTTP 400, respectively. Stop the application with Ctrl+C.
+
+## Remove the instances
+
+After fetching the commits you want to keep, run
 
 ```bash
-isx branch mt-fresh-agent --from tpl-mainthread-bob21 --cpu 2 --memory 4GB
-isx shell mt-fresh-agent
+isx destroy mt-catalog
+isx destroy mt-shipping
+git -C ~/bob-lab branch
 ```
 
-When you finish with that instance, remove it too:
-
-```bash
-isx destroy mt-fresh-agent --skip-confirmation
-```
-
-The Linux appliance, proxy services, and host credential have a separate lifecycle. Inspect `isx reset --help` before a full reset; it affects all ISX environments. See the [ISX documentation](https://isx.run/docs) for host lifecycle options.
-
-For a new complete run, archive your previous `.local/` directory or use a fresh companion checkout before preparing the baseline again. To change the source inherited by future workstations, prepare the updated application and rebuild the template.
+Confirm each removal. ISX removes the two remotes. The local branches and stopped template survive. Branch the template again for the original snapshot. To use newer code, check out the desired commit on a branch in `~/bob-lab` and rebuild the template. The host VM, proxy and account configuration have a separate [lifecycle](https://isx.run/docs/cli).

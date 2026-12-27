@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://isx.run/schema/template.json
+name: tpl-bob-lab
+parent: tpl-minimal
+packages: [git, java-25-openjdk-devel, unzip]
+tools: [bob]
+repos:
+  - host-source: ~/bob-lab
+    prime: ./mvnw -B test

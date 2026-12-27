@@ -1,23 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$HOME/parallel-bob-lab"
+cd "$(dirname "$0")/.."
 case "${1:-}" in
     catalog) prompt=prompts/catalog-search.md; branch=feature/catalog-search ;;
     shipping) prompt=prompts/express-shipping.md; branch=feature/express-shipping ;;
     *) echo 'Usage: bash scripts/run-task.sh catalog|shipping' >&2; exit 2 ;;
 esac
-test "${BOB_API_KEY:-}" = bob-placeholder
-test -z "$(git status --porcelain)"
+if [[ -n $(git status --porcelain) ]]; then
+    echo 'Start from a clean lab checkout.' >&2
+    exit 1
+fi
 git switch -c "$branch"
-mkdir -p "$HOME/run-results"
-# These output files stay outside the Git repository.
-bob run --trust --accept-license --disable-mcp --disable-subagents \
-    --max-turns 20 --max-cost 1 --format json \
-    < "$prompt" > "$HOME/run-results/$1.json" 2> "$HOME/run-results/$1.stderr"
-jq -e '.status == "success"' "$HOME/run-results/$1.json" >/dev/null
-./mvnw -B test > "$HOME/run-results/$1-tests.log" 2>&1
-git diff --check
-git add src/main/java src/test/java
-git commit -m "Implement $1 task in isolated Bob workstation"
-git rev-parse HEAD
-jq '{status, stats: {task_id: .stats.task_id, session_costs: .stats.session_costs, tool_calls: .stats.tool_calls, duration_ms: .stats.duration_ms}}' "$HOME/run-results/$1.json"
+bob run --disable-mcp --disable-subagents --max-turns 20 --max-cost 1 \
+    --format json < "$prompt"
+./mvnw -B test
+git add -u -- "src/main/java/com/mainthread/$1" "src/test/java/com/mainthread/$1"
+git diff --cached --check
+git -c user.name='Bob Lab' -c user.email='bob-lab@example.invalid' \
+    commit -m "Implement $1 task in isolated Bob workstation"
