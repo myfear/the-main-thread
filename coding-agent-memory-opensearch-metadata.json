@@ -1,9 +1,15 @@
 {
   "projectPath" : "coding-agent-memory-opensearch",
-  "sourceSha" : "bca5145e59023213c5a230d4fc3f82ce295d20b8",
-  "runNumber" : 241,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 3,
+    "passed" : 3,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }

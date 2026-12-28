@@ -1,9 +1,15 @@
 {
   "projectPath" : "quarkus-mcp-tool-discovery",
-  "sourceSha" : "4b67851cddb6f1a2df7a51688550057bbd9e5e29",
-  "runNumber" : 233,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 4,
+    "passed" : 4,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }

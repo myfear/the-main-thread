@@ -1,7 +1,7 @@
 {
   "projectPath" : "composite-key-app",
-  "sourceSha" : "a1a96703b09acc0b2662a0e11044014aca4f6b0d",
-  "runNumber" : 257,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
   "status" : "passing",
   "reason" : "build:success setup:success",

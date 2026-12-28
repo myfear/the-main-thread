@@ -1,9 +1,15 @@
 {
   "projectPath" : "invoice-job-lock",
-  "sourceSha" : "ddd7e71e244d5bc2ed64294f8577bd08d5d875d0",
-  "runNumber" : 247,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 3,
+    "passed" : 3,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }

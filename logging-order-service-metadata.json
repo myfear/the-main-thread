@@ -1,7 +1,7 @@
 {
   "projectPath" : "logging-order-service",
-  "sourceSha" : "4cbd4ffbe0c93c997427a6d2ef141b19525039ce",
-  "runNumber" : 249,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
   "status" : "passing",
   "reason" : "build:success setup:success",

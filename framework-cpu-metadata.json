@@ -1,9 +1,15 @@
 {
   "projectPath" : "framework-cpu",
-  "sourceSha" : "0ccf8c9e9eeab601480dbf5ef03d044b6cdf5347",
-  "runNumber" : 244,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 60,
+    "passed" : 60,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }

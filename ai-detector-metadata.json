@@ -1,9 +1,15 @@
 {
   "projectPath" : "ai-detector",
-  "sourceSha" : "84c56895e0426ca5a3bb4fe8d347e209552e469c",
-  "runNumber" : 252,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
-  "tests" : null
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 6,
+    "passed" : 6,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
 }

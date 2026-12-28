@@ -1,7 +1,7 @@
 {
   "projectPath" : "hibernate-stats",
-  "sourceSha" : "2a6d84838cadeefba8c7cc19a1666dbca57a3776",
-  "runNumber" : 256,
+  "sourceSha" : "5995c8f948d0a53f15e7d246f85937983802d5f4",
+  "runNumber" : 260,
   "runAttempt" : 1,
   "status" : "passing",
   "reason" : "build:success setup:success",
