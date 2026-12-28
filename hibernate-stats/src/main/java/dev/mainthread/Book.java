@@ -26,11 +26,4 @@ public class Book {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id", nullable = false)
     public Author author;
-
-    public Book() {}
-
-    public Book(String title, Author author) {
-        this.title = title;
-        this.author = author;
-    }
 }

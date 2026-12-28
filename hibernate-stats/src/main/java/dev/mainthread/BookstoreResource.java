@@ -1,14 +1,13 @@
 package dev.mainthread;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 
+import io.quarkus.arc.profile.IfBuildProfile;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.GET;
@@ -19,87 +18,59 @@ import jakarta.ws.rs.core.MediaType;
 
 @Path("/bookstore")
 @ApplicationScoped
+@IfBuildProfile(anyOf = { "dev", "test" })
 @Produces(MediaType.APPLICATION_JSON)
 public class BookstoreResource {
 
-    @Inject
-    EntityManager em;
+    public record BookCount(String author, int bookCount) {
+    }
 
-    /**
-     * N+1 endpoint (deliberately broken) that demonstrates the N+1 problem.
-     * <p>
-     * Returns a list of authors with their book counts.
-     * <p>
-     * Loads all authors in one query, then issues one query per author to fetch
-     * their books. Classic N+1.
-     */
+    private final EntityManager em;
+    private final SessionFactory factory;
+
+    public BookstoreResource(EntityManager em, SessionFactory factory) {
+        this.em = em;
+        this.factory = factory;
+    }
 
     @GET
     @Path("/authors-with-books-n1")
     @Transactional
-    public List<Map<String, Object>> authorsWithBooksN1() {
-        // Loads all authors in one query, then issues one query per author
-        // to fetch their books. Classic N+1.
-        List<Author> authors = em.createQuery("FROM Author a", Author.class)
-                .getResultList();
-
-        return authors.stream().map(a -> {
-            Map<String, Object> m = new HashMap<>();
-            m.put("author", a.name);
-            m.put("bookCount", a.books.size()); // <-- triggers lazy load per author
-            return m;
-        }).toList();
+    public List<BookCount> authorsWithBooksN1() {
+        return bookCounts("FROM Author a");
     }
-
-    /**
-     * Fixed endpoint (JOIN FETCH) that fixes the N+1 problem.
-     * <p>
-     * Returns a list of authors with their book counts.
-     * <p>
-     * Uses a JOIN FETCH to load the books in a single query, avoiding the N+1
-     * problem.
-     */
 
     @GET
     @Path("/authors-with-books")
     @Transactional
-    public List<Map<String, Object>> authorsWithBooks() {
-        List<Author> authors = em.createQuery(
-                "SELECT DISTINCT a FROM Author a JOIN FETCH a.books", Author.class)
-                .getResultList();
-
-        return authors.stream().map(a -> {
-            Map<String, Object> m = new HashMap<>();
-            m.put("author", a.name);
-            m.put("bookCount", a.books.size());
-            return m;
-        }).toList();
+    public List<BookCount> authorsWithBooks() {
+        return bookCounts("SELECT a FROM Author a LEFT JOIN FETCH a.books");
     }
 
-    private Statistics stats() {
-        return em.getEntityManagerFactory()
-                 .unwrap(SessionFactory.class)
-                 .getStatistics();
+    private List<BookCount> bookCounts(String hql) {
+        List<Author> authors = em.createQuery(hql, Author.class).getResultList();
+        return authors.stream()
+                .map(a -> new BookCount(a.name, a.books.size()))
+                .toList();
     }
 
     @GET
     @Path("/stats")
     public Map<String, Object> statsEndpoint() {
-        Statistics s = stats();
+        Statistics s = factory.getStatistics();
+        String slowest = s.getQueryExecutionMaxTimeQueryString();
         return Map.of(
                 "queriesExecuted", s.getQueryExecutionCount(),
                 "entitiesLoaded", s.getEntityLoadCount(),
                 "collectionsFetched", s.getCollectionFetchCount(),
                 "preparedStatements", s.getPrepareStatementCount(),
-                "slowestQuery", s.getQueryExecutionMaxTimeQueryString() != null
-                        ? s.getQueryExecutionMaxTimeQueryString()
-                        : "none recorded",
+                "slowestQuery", slowest == null ? "none recorded" : slowest,
                 "slowestQueryMs", s.getQueryExecutionMaxTime());
     }
 
     @POST
     @Path("/stats/reset")
     public void resetStats() {
-        stats().clear();
+        factory.getStatistics().clear();
     }
 }

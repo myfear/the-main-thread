@@ -26,11 +26,4 @@ public class Author {
 
     @OneToMany(mappedBy = "author", fetch = FetchType.LAZY)
     public List<Book> books;
-
-    public Author() {
-    }
-
-    public Author(String name) {
-        this.name = name;
-    }
 }
