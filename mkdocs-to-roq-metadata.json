@@ -1,9 +1,9 @@
 {
   "projectPath" : "mkdocs-to-roq",
-  "sourceSha" : "a45a8770f82227be5f9db3a67fd7d53b51601754",
-  "runNumber" : 263,
+  "sourceSha" : "e06d0bb771aea25d41592656fe1239dfdaa820e0",
+  "runNumber" : 264,
   "runAttempt" : 1,
-  "status" : "no result",
-  "reason" : "Expected build artifact is missing",
+  "status" : "passing",
+  "reason" : "build:success setup:success",
   "tests" : null
 }
