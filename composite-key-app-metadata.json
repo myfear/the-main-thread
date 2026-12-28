@@ -1,0 +1,15 @@
+{
+  "projectPath" : "composite-key-app",
+  "sourceSha" : "a1a96703b09acc0b2662a0e11044014aca4f6b0d",
+  "runNumber" : 257,
+  "runAttempt" : 1,
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 8,
+    "passed" : 8,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
+}
