@@ -1,0 +1,15 @@
+{
+  "projectPath" : "quarkus-otel-adventure",
+  "sourceSha" : "2a6d84838cadeefba8c7cc19a1666dbca57a3776",
+  "runNumber" : 256,
+  "runAttempt" : 1,
+  "status" : "passing",
+  "reason" : "build:success setup:success",
+  "tests" : {
+    "total" : 2,
+    "passed" : 2,
+    "failed" : 0,
+    "errors" : 0,
+    "skipped" : 0
+  }
+}
