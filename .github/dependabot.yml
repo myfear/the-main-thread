@@ -1,7 +1,10 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # Include the repository and every companion, even in nested projects.
+    directories:
+      - '/**/.github/workflows'
+      - '/**/.github/actions/*'
     schedule:
       interval: weekly
       day: monday
@@ -9,4 +12,5 @@ updates:
       timezone: Europe/Berlin
     groups:
       github-actions:
-        patterns: ['*']
+        # Update every copy of the same action pin in one pull request.
+        group-by: dependency-name
