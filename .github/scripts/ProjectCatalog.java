@@ -4,7 +4,6 @@
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.*;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -21,11 +20,15 @@ public class ProjectCatalog {
     static final String START = "<!-- BUILD_BADGES_START -->";
     static final String END = "<!-- BUILD_BADGES_END -->";
     static final Set<String> BUILD_EXCLUDES = Set.of("video-pipeline");
-    static final Set<String> OVERRIDE_FIELDS = Set.of("include", "articleUrl", "java", "quarkus");
+    static final Set<String> OVERRIDE_FIELDS = Set.of("include", "articleUrl", "articlePlanned", "java", "quarkus");
+    static final String ARTICLE_BASE = "https://www.the-main-thread.com/p/";
+    static final String TOPICS = ".github/article-topics.properties";
+    static final Pattern ARTICLE = Pattern.compile("https?://(?:www\\.)?the-main-thread\\.com/p/([a-z0-9]+(?:-[a-z0-9]+)*)/?");
+    static final Pattern README_ARTICLE = Pattern.compile("(?<!!)\\[[^\\]\\r\\n]+]\\(" + ARTICLE.pattern() + "\\)");
     static final Pattern ACTION = Pattern.compile("(?m)^\\s*(?:-\\s*)?uses:\\s*([^\\s#]+)");
 
     record Project(String path, boolean included, boolean buildable, String java, String quarkus,
-                   String articleUrl, String buildJava, boolean protoc) {}
+                   String articleUrl, String articleTopic, boolean articlePlanned, String buildJava, boolean protoc) {}
     record Build(String path, String java, boolean protoc) {}
     record Tests(long total, long passed, long failed, long errors, long skipped) {}
 
@@ -40,6 +43,7 @@ public class ProjectCatalog {
             case "discover" -> output(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(discover(root)), options);
             case "validate" -> {
                 var projects = discover(root);
+                validateArticles(projects);
                 validatePins(root);
                 System.out.println("Validated " + projects.stream().filter(Project::included).count() + " catalog entries.");
             }
@@ -122,6 +126,10 @@ public class ProjectCatalog {
 
     static List<Project> discover(Path root) throws Exception {
         List<String> files = tracked(root);
+        var topics = new Properties();
+        if (files.contains(TOPICS)) {
+            try (Reader reader = Files.newBufferedReader(safeFile(root, TOPICS))) { topics.load(reader); }
+        }
         var groups = new TreeMap<String, List<String>>();
         for (String file : files) {
             int slash = file.indexOf('/');
@@ -138,7 +146,8 @@ public class ProjectCatalog {
                 if (overrides == null || !overrides.isObject()) throw new IllegalArgumentException(overridePath + " must contain an object");
                 for (var field : overrides.properties()) {
                     if (!OVERRIDE_FIELDS.contains(field.getKey())) throw new IllegalArgumentException(overridePath + ": unknown field " + field.getKey());
-                    if (field.getKey().equals("include") ? !field.getValue().isBoolean() : !field.getValue().isTextual())
+                    boolean flag = field.getKey().equals("include") || field.getKey().equals("articlePlanned");
+                    if (flag ? !field.getValue().isBoolean() : !field.getValue().isTextual())
                         throw new IllegalArgumentException(overridePath + ": invalid type for " + field.getKey());
                 }
             }
@@ -153,13 +162,7 @@ public class ProjectCatalog {
             String java = override(overrides, "java", first(javaVersion(top), consistent(children.stream().map(ProjectCatalog::javaVersion).toList())));
             String quarkus = override(overrides, "quarkus", first(value(top, "quarkus.platform.version"),
                     consistent(children.stream().map(p -> value(p, "quarkus.platform.version")).toList())));
-            String article = override(overrides, "articleUrl", first(value(top, "substack-article.url"),
-                    consistent(children.stream().map(p -> value(p, "substack-article.url")).toList())));
-            if (!article.isEmpty() && !validArticle(article)) {
-                if (overrides.has("articleUrl")) throw new IllegalArgumentException(overridePath + ": invalid articleUrl: " + article);
-                System.err.println("WARNING: " + name + ": invalid article URL omitted: " + article);
-                article = "";
-            }
+            String article = articleUrl(root, name, entry.getValue(), overrides, top, children);
             // Catalog overrides must not change the existing build eligibility or Java selection.
             // A reactor can require a newer build JDK than its application's bytecode target.
             String buildJava = value(top, "maven.build.java.version");
@@ -172,7 +175,8 @@ public class ProjectCatalog {
             boolean buildable = poms.containsKey(name + "/pom.xml") && !BUILD_EXCLUDES.contains(name);
             boolean protoc = buildable && Files.readString(safeFile(root, name + "/pom.xml")).contains("<artifactId>protobuf-maven-plugin</artifactId>");
             projects.add(new Project(name, overrides.path("include").asBoolean(true), buildable,
-                    java, quarkus, article, buildJava, protoc));
+                    java, quarkus, article, topics.getProperty(name, "").strip(),
+                    overrides.path("articlePlanned").asBoolean(false), buildJava, protoc));
         }
         return projects;
     }
@@ -232,14 +236,34 @@ public class ProjectCatalog {
         return unique.size() == 1 ? unique.iterator().next() : "";
     }
 
-    static boolean validArticle(String value) {
-        try {
-            URI uri = URI.create(value);
-            return Set.of("http", "https").contains(uri.getScheme()) && uri.getHost() != null
-                    && uri.getHost().contains(".") && uri.getUserInfo() == null
-                    && !uri.getHost().equals("www.the-main-thread-com")
-                    && !uri.getHost().equals("the-main-thread-com");
-        } catch (IllegalArgumentException e) { return false; }
+    static String articleUrl(Path root, String name, List<String> files, JsonNode overrides,
+                             Map<String, String> top, List<Map<String, String>> children) throws IOException {
+        String article = override(overrides, "articleUrl", value(top, "substack-article.url"));
+        if (overrides.has("articleUrl") || !article.isEmpty()) return canonicalArticle(name, article);
+
+        var nested = children.stream().map(p -> value(p, "substack-article.url")).filter(s -> !s.isEmpty())
+                .map(s -> canonicalArticle(name, s)).distinct().toList();
+        if (!nested.isEmpty()) return nested.size() == 1 ? nested.getFirst() : "";
+
+        // A README may also link to related articles. Never choose the first of several.
+        String readme = name + "/README.md";
+        if (!files.contains(readme)) return "";
+        var links = README_ARTICLE.matcher(Files.readString(safeFile(root, readme))).results()
+                .map(match -> ARTICLE_BASE + match.group(1)).distinct().limit(2).toList();
+        return links.size() == 1 ? links.getFirst() : "";
+    }
+
+    static String canonicalArticle(String name, String url) {
+        var match = ARTICLE.matcher(url);
+        if (!match.matches()) throw new IllegalArgumentException(name + ": expected an article URL under " + ARTICLE_BASE);
+        return ARTICLE_BASE + match.group(1);
+    }
+
+    static void validateArticles(List<Project> projects) {
+        var missing = projects.stream().filter(p -> p.included() && p.articleUrl().isEmpty()).map(Project::path).toList();
+        if (!missing.isEmpty()) throw new IllegalArgumentException("Missing or ambiguous article link for "
+                + String.join(", ", missing) + ". Set articleUrl in the companion's .companion.json, "
+                + "substack-article.url in its POM, or link one Main Thread article in its README.md.");
     }
 
     static List<Build> matrix(Path root, String event, String base, String head, boolean buildAll) throws Exception {
@@ -357,29 +381,74 @@ public class ProjectCatalog {
 
     static String table(List<Project> projects, Path badges, String repository) throws IOException {
         if (!repository.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) throw new IllegalArgumentException("Invalid repository");
-        var table = new StringBuilder("| Project | Java | Quarkus | Tests | Links | Build Status |\n| :--- | :---: | :---: | :---: | :---: | :--- |\n");
-        for (Project p : projects) {
-            if (!p.included()) continue;
-            String encoded = encode(p.path());
-            String status = "Not configured", test = "—";
-            if (p.buildable()) {
-                status = "Not yet built";
+        validateArticles(projects);
+        var built = projects.stream().filter(p -> p.included() && p.buildable()).toList();
+        var local = projects.stream().filter(p -> p.included() && !p.buildable()).toList();
+        var table = new StringBuilder("\n");
+        if (!built.isEmpty() && !local.isEmpty()) {
+            table.append("[").append(built.size()).append(" projects with CI builds](#maven-builds) · [")
+                    .append(local.size()).append(" other companions](#other-companions)\n\n");
+        }
+        table.append("Project links open the code. Article links open the walkthrough or its release page.");
+        if (projects.stream().anyMatch(p -> p.included() && p.articlePlanned()))
+            table.append(" Links marked **Planned** become available when the article is scheduled.");
+        table.append("\n\n");
+        if (!built.isEmpty()) {
+            table.append("""
+                    ### Maven builds
+
+                    Badges show the last CI result. Test counts show passed tests out of the total.
+                    A dash means the version or test report is unavailable. **Not yet built** means
+                    CI has no recorded run. **No result** means a build report was missing or invalid.
+
+                    | Project | Article | Java | Quarkus | Tests | Build |
+                    | :--- | :--- | :---: | :---: | :---: | :--- |
+                    """);
+            for (Project p : built) {
+                String status = "Not yet built", test = "—";
                 if (badges != null && Files.isRegularFile(badges.resolve(p.path() + ".json"))) {
-                    JsonNode badge = readJson(badges.resolve(p.path() + ".json"));
-                    if (!Set.of("passing", "failing", "no result").contains(badge.path("message").asText()))
+                    String result = readJson(badges.resolve(p.path() + ".json")).path("message").asText();
+                    if (!Set.of("passing", "failing", "no result").contains(result))
                         throw new IOException("Invalid badge status for " + p.path());
-                    status = "![" + escape(p.path()) + "](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/"
-                            + repository + "/badges/" + encoded + ".json)";
+                    status = "![Build " + result + "](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/"
+                            + repository + "/badges/" + encode(p.path()) + ".json)";
                     JsonNode metadata = readJson(badges.resolve(p.path() + "-metadata.json"));
                     test = testDisplay(metadata.path("tests"));
                 }
+                table.append("| ").append(projectLink(p, repository)).append(" | ").append(articleLink(p))
+                        .append(" | ").append(display(p.java())).append(" | ").append(display(p.quarkus()))
+                        .append(" | ").append(test).append(" | ").append(status).append(" |\n");
             }
-            String article = p.articleUrl().isEmpty() ? "—" : "[Article](" + p.articleUrl().replace("(", "%28").replace(")", "%29").replace("|", "%7C") + ")";
-            table.append("| **[").append(escape(p.path())).append("](https://github.com/").append(repository)
-                    .append("/tree/main/").append(encoded).append(")** | ").append(display(p.java())).append(" | ")
-                    .append(display(p.quarkus())).append(" | ").append(test).append(" | ").append(article).append(" | ").append(status).append(" |\n");
+            table.append("\n");
+        }
+        if (!local.isEmpty()) {
+            table.append("""
+                    ### Other companions
+
+                    These examples use Gradle, Bazel, JBang, nested Maven projects, or custom scripts.
+                    Follow the setup instructions in each project or article to run them locally.
+
+                    | Project | Article |
+                    | :--- | :--- |
+                    """);
+            for (Project p : local) {
+                table.append("| ").append(projectLink(p, repository));
+                if (!p.java().isEmpty()) table.append(" · Java ").append(escape(p.java()));
+                if (!p.quarkus().isEmpty()) table.append(" · Quarkus ").append(escape(p.quarkus()));
+                table.append(" | ").append(articleLink(p)).append(" |\n");
+            }
+            table.append("\n");
         }
         return table.toString();
+    }
+
+    static String projectLink(Project p, String repository) {
+        return "**[" + escape(p.path()) + "](https://github.com/" + repository + "/tree/main/" + encode(p.path()) + ")**";
+    }
+
+    static String articleLink(Project p) {
+        return "[" + escape(first(p.articleTopic(), "Article")) + "](" + p.articleUrl() + ")"
+                + (p.articlePlanned() ? " (Planned)" : "");
     }
 
     static String testDisplay(JsonNode tests) {
@@ -396,12 +465,45 @@ public class ProjectCatalog {
                 .replace("[", "&#91;").replace("]", "&#93;").replace("\r", " ").replace("\n", " ");
     }
 
+    // The first catalog put its legend and metadata instructions outside the markers.
+    // Only migrate that exact copy. Leave custom introductions and contributor edits alone.
+    static final String OLD_LEGEND = """
+            This catalog includes every tracked companion folder, whether or not it has a
+            top-level Maven build. Badges and test counts describe the last recorded CI run;
+            the Java, Quarkus, and article columns come from the current project metadata.
+            **Not configured** means the repository workflow does not build that companion.
+            **Not yet built** means a supported Maven project has no recorded result.
+            A **no result** badge means an expected build artifact was missing or invalid.
+            An em dash means metadata or test reports are unavailable; it does not mean tests passed.
+
+            """;
+    static final String OLD_ARTICLE_HELP = """
+            Invalid article URLs in POMs produce warnings and are omitted; malformed override
+            files fail validation. Correct the source property or supply a valid override.
+            """;
+    static final String ARTICLE_HELP = """
+
+            Each listed companion needs one article link. Use `substack-article.url` in the
+            project POM or link the article in the companion's `README.md`. The catalog uses
+            a single distinct Markdown article link when the POMs supply none. If there are
+            several candidates, set `articleUrl` in `.companion.json`. Use the public URL
+            under `https://www.the-main-thread.com/p/`, including for scheduled articles.
+            For a planned article without a release page, set `"articlePlanned": true` in
+            the same file and remove that flag when the release page is available.
+            To give the link a short label, add `folder = Topic` to
+            [the article topics file](.github/article-topics.properties).
+            """;
+
     static String replaceTable(String readme, String table) {
         int start = readme.indexOf(START), end = readme.indexOf(END);
         if (start < 0 || end < start || readme.indexOf(START, start + 1) >= 0 || readme.indexOf(END, end + 1) >= 0)
             throw new IllegalArgumentException("README must contain exactly one ordered pair of catalog markers");
         String newline = readme.contains("\r\n") ? "\r\n" : "\n";
-        return readme.substring(0, start + START.length()) + newline + table.replace("\n", newline) + readme.substring(end);
+        String before = readme.substring(0, start);
+        String legend = OLD_LEGEND.replace("\n", newline);
+        if (before.endsWith(legend)) before = before.substring(0, before.length() - legend.length());
+        String after = readme.substring(end).replace(OLD_ARTICLE_HELP.replace("\n", newline), ARTICLE_HELP.replace("\n", newline));
+        return before + START + newline + table.replace("\n", newline) + after;
     }
 
     static Map<String, String> actionRefs(Path file) throws IOException {

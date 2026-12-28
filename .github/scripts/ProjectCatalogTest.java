@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProjectCatalogTest {
     @TempDir Path root;
     static final String SHA = "a".repeat(40);
+    static final String ARTICLE = "https://www.the-main-thread.com/p/example";
 
     @BeforeEach void init() throws Exception {
         ProjectCatalog.git(root, "init", "-q");
@@ -89,12 +90,75 @@ class ProjectCatalogTest {
         assertEquals("21", p.get(2).java()); assertEquals("https://www.the-main-thread.com/p/current", p.get(2).articleUrl());
     }
 
-    @Test void invalidLegacyLinksAreFlaggedAndOmitted() throws Exception {
-        assertFalse(ProjectCatalog.validArticle("https://https://www.the-main-thread.com/p/demo"));
-        assertFalse(ProjectCatalog.validArticle("https://www.the-main-thread-com/p/demo"));
-        file("demo/pom.xml", pom("<substack-article.url>https://https://www.the-main-thread.com/p/demo</substack-article.url>"));
+    @Test void articleLinksUseThePublicDomainAndCanonicalPath() throws Exception {
+        assertEquals(ARTICLE, ProjectCatalog.canonicalArticle("demo", "http://the-main-thread.com/p/example/"));
+        for (String invalid : List.of("https://https://www.the-main-thread.com/p/demo",
+                "https://www.the-main-thread-com/p/demo", "https://another.site/p/demo",
+                "https://www.the-main-thread.com/publish/post/12", "https://www.the-main-thread.com/p/",
+                ARTICLE + "?draft=true", ARTICLE + ") | [link](https://other.invalid")) {
+            assertThrows(IllegalArgumentException.class, () -> ProjectCatalog.canonicalArticle("demo", invalid));
+        }
+        file("demo/pom.xml", pom("<substack-article.url>https://other.site/p/demo</substack-article.url>"));
+        file("demo/README.md", "[Other reading](" + ARTICLE + ")");
         stage();
+        assertThrows(IllegalArgumentException.class, this::projects);
+    }
+
+    @Test void usesOneDistinctTrackedReadmeLinkAfterExplicitMetadata() throws Exception {
+        file("demo/run.sh", "true");
+        stage();
+        file("demo/README.md", "[Read the article](" + ARTICLE + ")\n[Same article](" + ARTICLE + ")\n"
+                + "![Image](" + ARTICLE + "-image)\n[Unrelated](https://other.site/p/demo)");
         assertEquals("", projects().getFirst().articleUrl());
+        stage();
+        assertEquals(ARTICLE, projects().getFirst().articleUrl());
+        file("demo/service/pom.xml", pom("<substack-article.url>" + ARTICLE + "-nested</substack-article.url>"));
+        stage();
+        assertEquals(ARTICLE + "-nested", projects().getFirst().articleUrl());
+        file("demo/pom.xml", pom("<substack-article.url>" + ARTICLE + "-root</substack-article.url>"));
+        stage();
+        assertEquals(ARTICLE + "-root", projects().getFirst().articleUrl());
+        file("demo/.companion.json", "{\"articleUrl\":\"" + ARTICLE + "-chosen\"}");
+        stage();
+        assertEquals(ARTICLE + "-chosen", projects().getFirst().articleUrl());
+    }
+
+    @Test void missingAndAmbiguousLinksCannotBePublished() throws Exception {
+        file("missing/run.sh", "true");
+        file("related/README.md", "[One](" + ARTICLE + ")\n[Two](" + ARTICLE + "-two)");
+        file("mixed/a/pom.xml", pom("<substack-article.url>" + ARTICLE + "</substack-article.url>"));
+        file("mixed/b/pom.xml", pom("<substack-article.url>" + ARTICLE + "-two</substack-article.url>"));
+        file("hidden/.companion.json", "{\"include\":false}");
+        stage();
+        var catalog = projects();
+        var error = assertThrows(IllegalArgumentException.class, () -> ProjectCatalog.validateArticles(catalog));
+        assertTrue(error.getMessage().contains("missing, mixed, related"));
+        assertFalse(error.getMessage().contains("hidden"));
+        assertThrows(IllegalArgumentException.class, () -> ProjectCatalog.table(catalog, null, "owner/repo"));
+        for (String folder : List.of("missing", "related", "mixed"))
+            file(folder + "/.companion.json", "{\"articleUrl\":\"" + ARTICLE + "\"}");
+        stage();
+        assertDoesNotThrow(() -> ProjectCatalog.validateArticles(projects()));
+    }
+
+    @Test void aLocalOnlyCatalogNeedsNoCiColumns() throws Exception {
+        file("demo/.companion.json", "{\"articlePlanned\":true,\"articleUrl\":\"" + ARTICLE + "\",\"java\":\"25\"}");
+        stage();
+        String table = ProjectCatalog.table(projects(), null, "owner/repo");
+        assertFalse(table.contains("### Maven builds"));
+        assertFalse(table.contains("| Tests |"));
+        assertTrue(table.contains(" · Java 25 | [Article](" + ARTICLE + ") (Planned) |"));
+        file("demo/.companion.json", "{\"articlePlanned\":\"yes\"}");
+        assertThrows(IllegalArgumentException.class, this::projects);
+    }
+
+    @Test void onlyTrackedTopicsChangeLinkTextAndCannotAddTableCells() throws Exception {
+        file("demo/README.md", "[Guide](" + ARTICLE + ")");
+        stage();
+        file(".github/article-topics.properties", "demo = Café | [test]");
+        assertTrue(ProjectCatalog.table(projects(), null, "owner/repo").contains("[Article](" + ARTICLE + ")"));
+        stage();
+        assertTrue(ProjectCatalog.table(projects(), null, "owner/repo").contains("[Café &#124; &#91;test&#93;](" + ARTICLE + ")"));
     }
 
     @Test void missingRootPomsAndDeletedProjectsDisappearFromBuildSelection() throws Exception {
@@ -129,13 +193,23 @@ class ProjectCatalogTest {
 
     @Test void renderIncludesEveryCompanionAndPreservesExistingBadgeUrls() throws Exception {
         file("built/pom.xml", pom("<maven.compiler.release>21</maven.compiler.release>"));
-        file("pending/pom.xml", pom("")); file("manual/README.md", "manual"); stage();
+        file("pending/pom.xml", pom(""));
+        for (String name : List.of("built", "pending", "manual")) file(name + "/README.md", "[Guide](" + ARTICLE + "-" + name + ")");
+        stage();
         file("badges/built.json", "{\"message\":\"passing\"}");
         file("badges/built-metadata.json", "{\"java\":\"8\",\"substackUrl\":\"https://obsolete.invalid/\",\"tests\":{\"total\":2,\"passed\":1,\"skipped\":1}}");
         file("badges/deleted.json", "{\"message\":\"passing\"}");
         String table = ProjectCatalog.table(projects(), root.resolve("badges"), "myfear/the-main-thread");
         assertTrue(table.contains("/badges/built.json")); assertTrue(table.contains("| 21 |"));
-        assertTrue(table.contains("✅ 1/2 (⏭️ 1)")); assertTrue(table.contains("Not configured")); assertTrue(table.contains("Not yet built"));
+        assertTrue(table.contains("✅ 1/2 (⏭️ 1)")); assertFalse(table.contains("Not configured"));
+        assertTrue(table.contains("| Not yet built |"));
+        assertTrue(table.contains("[2 projects with CI builds](#maven-builds)"));
+        assertTrue(table.contains("### Other companions"));
+        assertTrue(table.indexOf("**[manual]") > table.indexOf("### Other companions"));
+        assertFalse(table.substring(table.indexOf("### Other companions")).contains("—"));
+        for (String name : List.of("built", "pending", "manual")) {
+            assertEquals(1, table.lines().filter(line -> line.contains("**[" + name + "]") && line.contains("](" + ARTICLE + "-" + name + ")")).count());
+        }
         assertFalse(table.contains("deleted")); assertFalse(table.contains("obsolete"));
         assertEquals(3, table.lines().filter(l -> l.startsWith("| **[")).count());
     }
@@ -148,6 +222,20 @@ class ProjectCatalogTest {
         assertThrows(IllegalArgumentException.class, () -> ProjectCatalog.replaceTable("no markers", ""));
         assertThrows(IllegalArgumentException.class, () -> ProjectCatalog.replaceTable(original + ProjectCatalog.END, ""));
         assertThrows(IllegalArgumentException.class, () -> ProjectCatalog.replaceTable(ProjectCatalog.END + ProjectCatalog.START, ""));
+    }
+
+    @Test void migratesOnlyTheOldCatalogCopyOnce() {
+        for (String newline : List.of("\n", "\r\n")) {
+            String original = ("Intro\n" + ProjectCatalog.OLD_LEGEND + ProjectCatalog.START + "\nold\n"
+                    + ProjectCatalog.END + "\nHelp\n" + ProjectCatalog.OLD_ARTICLE_HELP + "Footer\n").replace("\n", newline);
+            String rendered = ProjectCatalog.replaceTable(original, "new\n");
+            assertTrue(rendered.startsWith("Intro" + newline + ProjectCatalog.START));
+            assertTrue(rendered.endsWith("Footer" + newline));
+            assertTrue(rendered.contains(ProjectCatalog.ARTICLE_HELP.replace("\n", newline)));
+            assertEquals(rendered, ProjectCatalog.replaceTable(rendered, "new\n"));
+            String custom = original.replace("This catalog", "Our catalog").replace("Invalid article", "Legacy article");
+            assertEquals(custom.replace("old" + newline, "new" + newline), ProjectCatalog.replaceTable(custom, "new\n"));
+        }
     }
 
     @Test void reportAggregationCountsModulesWithoutDoubleCountingContainers() throws Exception {
@@ -230,6 +318,7 @@ class ProjectCatalogTest {
         ProjectCatalog.git(seed, "init", "-qb", "main");
         configure(seed);
         ProjectCatalog.write(seed.resolve("demo/pom.xml"), pom("<maven.compiler.release>21</maven.compiler.release>"));
+        ProjectCatalog.write(seed.resolve("demo/README.md"), "[Guide](" + ARTICLE + ")");
         ProjectCatalog.write(seed.resolve("README.md"), "Introduction\n" + ProjectCatalog.START + "\nold\n" + ProjectCatalog.END + "\nFooter\n");
         Files.createDirectories(seed.resolve(".github/scripts"));
         for (String name : List.of("ProjectCatalog.java", "publish-catalog.sh"))
