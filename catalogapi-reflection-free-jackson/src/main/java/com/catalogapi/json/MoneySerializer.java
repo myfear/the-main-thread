@@ -1,10 +1,9 @@
 package com.catalogapi.json;
 
-import java.io.IOException;
-
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ser.std.StdSerializer;
 
 public class MoneySerializer extends StdSerializer<Money> {
 
@@ -13,11 +12,11 @@ public class MoneySerializer extends StdSerializer<Money> {
     }
 
     @Override
-    public void serialize(Money value, JsonGenerator generator, SerializerProvider serializers) throws IOException {
+    public void serialize(Money value, JsonGenerator generator, SerializationContext context) throws JacksonException {
         generator.writeStartObject();
-        generator.writeStringField("currency", value.currency());
-        generator.writeNumberField("amountMinor", value.amountMinor());
-        generator.writeStringField("display", value.currency() + " " + formatMinor(value.amountMinor()));
+        generator.writeStringProperty("currency", value.currency());
+        generator.writeNumberProperty("amountMinor", value.amountMinor());
+        generator.writeStringProperty("display", value.currency() + " " + formatMinor(value.amountMinor()));
         generator.writeEndObject();
     }
 

@@ -9,6 +9,7 @@ import com.catalogapi.json.Page;
 import com.catalogapi.json.ProductInput;
 import com.catalogapi.json.ProductSummary;
 
+import io.quarkus.panache.common.Sort;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -30,7 +31,7 @@ public class ProductResource {
     @GET
     @Operation(summary = "List all products")
     public List<Product> list() {
-        return Product.listAll();
+        return Product.listAll(Sort.by("id"));
     }
 
     @GET
@@ -72,7 +73,7 @@ public class ProductResource {
     @Path("/summaries")
     @Operation(summary = "List product summaries as records with custom Money serialization")
     public List<ProductSummary> summaries() {
-        return Product.<Product>listAll().stream()
+        return Product.<Product>listAll(Sort.by("id")).stream()
                 .map(ProductMapper::toSummary)
                 .toList();
     }
@@ -81,7 +82,7 @@ public class ProductResource {
     @Path("/page")
     @Operation(summary = "Paged product summaries in a generic envelope")
     public Page<ProductSummary> page() {
-        List<ProductSummary> items = Product.<Product>listAll().stream()
+        List<ProductSummary> items = Product.<Product>listAll(Sort.by("id")).stream()
                 .map(ProductMapper::toSummary)
                 .toList();
         return new Page<>(items, items.size());

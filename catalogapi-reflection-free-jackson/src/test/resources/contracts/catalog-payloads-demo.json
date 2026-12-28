@@ -1,0 +1,35 @@
+[
+  {
+    "type": "product",
+    "id": 1,
+    "sku": "SKU-001",
+    "price": {
+      "currency": "USD",
+      "amountMinor": 12999,
+      "display": "USD 129.99"
+    }
+  },
+  {
+    "type": "product",
+    "id": 51,
+    "sku": "SKU-002",
+    "price": {
+      "currency": "USD",
+      "amountMinor": 4999,
+      "display": "USD 49.99"
+    }
+  },
+  {
+    "type": "bundle",
+    "name": "Desk Bundle",
+    "skuList": [
+      "SKU-001",
+      "SKU-002"
+    ],
+    "totalPrice": {
+      "currency": "USD",
+      "amountMinor": 52998,
+      "display": "USD 529.98"
+    }
+  }
+]

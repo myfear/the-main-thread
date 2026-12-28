@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "sku": "SKU-001",
+    "name": "Mechanical Keyboard",
+    "priceCents": 12999,
+    "category": "peripherals"
+  },
+  {
+    "id": 51,
+    "sku": "SKU-002",
+    "name": "USB-C Hub",
+    "priceCents": 4999,
+    "category": "peripherals"
+  },
+  {
+    "id": 101,
+    "sku": "SKU-003",
+    "name": "27-inch Monitor",
+    "priceCents": 34999,
+    "category": "displays"
+  },
+  {
+    "id": 151,
+    "sku": "SKU-004",
+    "name": "Desk Bundle",
+    "priceCents": 52998,
+    "category": "bundles"
+  }
+]

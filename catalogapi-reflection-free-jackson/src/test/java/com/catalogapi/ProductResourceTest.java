@@ -1,60 +1,45 @@
 package com.catalogapi;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.jboss.logging.Logger;
 import org.junit.jupiter.api.Test;
 
-import com.catalogapi.json.ProductInput;
+import com.catalogapi.json.Money;
+import com.catalogapi.json.MoneySerializer;
+import com.catalogapi.json.Page;
+import com.catalogapi.json.ProductSummary;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
+import tools.jackson.databind.json.JsonMapper;
 
 @QuarkusTest
-class ProductResourceTest {
+class ProductResourceTest extends JsonContractAssertions {
+
+    private static final Logger LOG = Logger.getLogger(ProductResourceTest.class);
+
+    @Inject
+    JsonMapper mapper;
 
     @Test
-    void listReturnsSeededProducts() {
-        given().when()
-                .get("/products")
-                .then()
-                .statusCode(200)
-                .body("$", hasSize(4));
+    void selectsRequestedSerializers() {
+        boolean generated = switch (System.getProperty("catalog.mode", "baseline")) {
+            case "baseline" -> false;
+            case "reflection-free" -> true;
+            default -> throw new IllegalArgumentException("Use baseline or reflection-free");
+        };
+
+        for (Class<?> type : new Class<?>[] { Product.class, ProductSummary.class, Page.class }) {
+            String serializer = serializerFor(type);
+            assertEquals(generated, serializer.endsWith("$quarkusjacksonserializer"), serializer);
+        }
+        assertEquals(MoneySerializer.class.getName(), serializerFor(Money.class));
     }
 
-    @Test
-    void getByIdReturnsProduct() {
-        given().when()
-                .get("/products/1")
-                .then()
-                .statusCode(200)
-                .body("sku", equalTo("SKU-001"))
-                .body("name", equalTo("Mechanical Keyboard"));
-    }
-
-    @Test
-    void createAndUpdateProduct() {
-        ProductInput input = new ProductInput("SKU-NEW", "Test Lamp", 1999, "lighting");
-
-        int createdId = given().contentType(ContentType.JSON)
-                .body(input)
-                .when()
-                .post("/products")
-                .then()
-                .statusCode(201)
-                .body("id", notNullValue())
-                .extract()
-                .path("id");
-
-        given().contentType(ContentType.JSON)
-                .body(new ProductInput("SKU-NEW", "Test Lamp Pro", 2499, "lighting"))
-                .when()
-                .put("/products/" + createdId)
-                .then()
-                .statusCode(200)
-                .body("name", equalTo("Test Lamp Pro"))
-                .body("priceCents", equalTo(2499));
+    private String serializerFor(Class<?> type) {
+        String name = mapper._serializationContext().findValueSerializer(type).getClass().getName();
+        LOG.infof("%s -> %s", type.getSimpleName(), name);
+        return name;
     }
 }

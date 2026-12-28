@@ -2,18 +2,19 @@ package com.catalogapi.jackson;
 
 import com.catalogapi.json.Money;
 import com.catalogapi.json.MoneySerializer;
-import com.fasterxml.jackson.databind.module.SimpleModule;
 
-import io.quarkus.jackson.ObjectMapperCustomizer;
+import io.quarkus.jackson.JsonMapperBuilderCustomizer;
 import jakarta.inject.Singleton;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 @Singleton
-public class CatalogJacksonCustomizer implements ObjectMapperCustomizer {
+public class CatalogJacksonCustomizer implements JsonMapperBuilderCustomizer {
 
     @Override
-    public void customize(com.fasterxml.jackson.databind.ObjectMapper mapper) {
+    public void customize(JsonMapper.Builder builder) {
         SimpleModule module = new SimpleModule();
         module.addSerializer(Money.class, new MoneySerializer());
-        mapper.registerModule(module);
+        builder.addModule(module);
     }
 }
