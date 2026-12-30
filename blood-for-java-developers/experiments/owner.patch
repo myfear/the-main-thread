@@ -1,0 +1,9 @@
+--- main.blood
++++ main.blood
+@@ -13,5 +13,6 @@
+     let before = size(bytes)
+     append(mut bytes)
+     let after = consume(move bytes)
++    assert size(bytes) == after
+     assert after == before + 1
+ }

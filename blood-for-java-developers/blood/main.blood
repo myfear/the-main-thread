@@ -1,0 +1,65 @@
+namespace workflow
+
+fn parse(line: str) -> Option<Action> {
+    if line == "APPROVE" { return .Some(.APPROVE) }
+    if line == "PUBLISH" { return .Some(.PUBLISH) }
+    if line.starts_with("EDIT ") && line.len() > 5 { return .Some(.EDIT) }
+    .None
+}
+
+fn run(input: str, output: str) -> u8
+    needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
+    let source = try { std.sys.Fs.read_text(input)? } catch {
+        _ => {
+            std.sys.Stdio.eprintln("cannot read UTF-8 scenario: $input")
+            return 2
+        }
+    }
+    let doc = draft()
+    let trace = std.bytes.Bytes.new()
+    let step: u64 = 0
+    for line in source.lines() {
+        step += 1
+        let action = match parse(line) {
+            .Some(a) => a,
+            .None => {
+                std.sys.Stdio.eprintln("invalid action at line $step")
+                return 2
+            }
+        }
+        let body = if action == .EDIT { line[5..line.len()].clone() } else { "" }
+        let accepted = apply(mut doc, action, move body)
+        if accepted && action == .PUBLISH {
+            let saved = try save_note("$output/published.txt", doc.body)
+            if saved is .Err {
+                std.sys.Stdio.eprintln("cannot save $output/published.txt")
+                return 1
+            }
+        }
+        let result = if accepted { "OK" } else { "REJECTED" }
+        let approved = match doc.approved { .Some(n) => "$n", .None => "-" }
+        trace.push_str("$step ${action_name(action)} $result ${status_name(doc.status)} ${doc.revision} $approved\n")
+    }
+    if (try std.sys.Fs.write_atomic("$output/trace.txt", trace.view_of())) is .Err {
+        std.sys.Stdio.eprintln("cannot save $output/trace.txt")
+        return 1
+    }
+    0
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
+    let args = std.os.args()
+    if args.len() != 2 {
+        std.sys.Stdio.eprintln("usage: workflow SCENARIO OUTPUT_DIR")
+        return 2
+    }
+    run(args[0], args[1])
+}
+
+fn action_name(action: Action) -> str {
+    match action { .APPROVE => "APPROVE", .EDIT => "EDIT", .PUBLISH => "PUBLISH" }
+}
+
+fn status_name(status: Status) -> str {
+    match status { .DRAFT => "DRAFT", .APPROVED => "APPROVED", .PUBLISHED => "PUBLISHED" }
+}

@@ -1,0 +1,39 @@
+// Save example adapted from the Blood effects demo. See LICENSE-examples.txt.
+namespace workflow
+
+test "save a note" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed } {
+        assert save_note("/a.txt", b"hi")? == 0
+        assert std.sys.Fs.read_text("/a.txt")? == "hi"
+    }
+}
+
+test "a failed save keeps the original note" {
+    provide { std.sim.SimDisk, std.sys.SimFs, std.sys.Clock.Fixed } {
+        std.sys.Fs.write("/note", b"first")?
+        std.sim.Disk.faults(.{ eio_at: 2, space: 0 })
+        let saved = try save_note("/note", b"second")
+        assert saved is .Err
+        assert std.sys.Fs.read_text("/note")? == "first"
+    }
+}
+
+test "replace a longer note on the host" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.Clock.Live } {
+        let dir = std.r#test.TempDir.with_prefix("workflow")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = dir.join("note")?
+        std.sys.Fs.write(path, b"longer")?
+        let before = std.sys.Clock.now()
+        let tick = save_note(path, b"B")?
+        assert before <= tick && tick <= std.sys.Clock.now()
+        assert std.sys.Fs.read_text(path)? == "B"
+    }
+}
+
+test "the timestamp follows the supplied clock" {
+    provide { std.sys.MemFs, std.sys.Clock.Test } {
+        std.sys.Clock.Test.advance(std.time.nanos(37))
+        assert save_note("/note", b"second")? == 37
+    }
+}

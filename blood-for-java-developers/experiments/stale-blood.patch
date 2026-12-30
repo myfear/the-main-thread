@@ -1,0 +1,15 @@
+--- document.blood
++++ document.blood
+@@ -28,11 +28,10 @@
+         .EDIT => {
+             doc.body = move body
+             doc.revision += 1
+-            doc.approved = .None
+             doc.status = .DRAFT
+         }
+         .PUBLISH => {
+-            if doc.approved != .Some(doc.revision) { return false }
++            if doc.approved == .None { return false }
+             doc.status = .PUBLISHED
+         }
+     }

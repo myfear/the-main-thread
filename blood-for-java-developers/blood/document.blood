@@ -1,0 +1,40 @@
+namespace workflow
+
+@derive(Copy, Eq, Show, Hash)
+enum Status { DRAFT, APPROVED, PUBLISHED }
+
+@derive(Copy, Eq, Show, Hash)
+enum Action { APPROVE, EDIT, PUBLISH }
+
+struct Document {
+    body: str,
+    revision: u64,
+    approved: Option<u64>,
+    status: Status,
+}
+
+fn draft() -> Document {
+    Document { body: "A", revision: 1, approved: .None, status: .DRAFT }
+}
+
+fn apply(mut doc: Document, action: Action, move body: str) -> bool {
+    if doc.status == .PUBLISHED { return false }
+    match action {
+        .APPROVE => {
+            if doc.status != .DRAFT { return false }
+            doc.approved = .Some(doc.revision)
+            doc.status = .APPROVED
+        }
+        .EDIT => {
+            doc.body = move body
+            doc.revision += 1
+            doc.approved = .None
+            doc.status = .DRAFT
+        }
+        .PUBLISH => {
+            if doc.approved != .Some(doc.revision) { return false }
+            doc.status = .PUBLISHED
+        }
+    }
+    true
+}

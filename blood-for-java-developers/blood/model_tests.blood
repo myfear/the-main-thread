@@ -1,0 +1,83 @@
+namespace workflow
+
+@derive(Copy, Eq, Hash)
+enum Approval { None, Current, Stale }
+
+@derive(Copy, Eq, Hash)
+struct State {
+    status: Status,
+    relation: Approval,
+    approved_since_edit: bool,
+}
+
+@derive(Copy)
+struct Review {}
+
+// Use revision 2 as a representative. Any smaller approval is stale.
+fn representative(s: State) -> Document {
+    let approved: Option<u64> = match s.relation {
+        .None => .None, .Current => .Some(2), .Stale => .Some(1),
+    }
+    Document { body: "A", revision: 2, approved, status: s.status }
+}
+
+fn relation(doc: Document) -> Approval {
+    match doc.approved {
+        .None => .None,
+        .Some(n) => if n == doc.revision { .Current } else { .Stale },
+    }
+}
+
+impl verify.Named<Action> for Review {
+    fn action_name(_m: Self, a: Action) -> str { workflow.action_name(a) }
+}
+
+impl verify.Model<State, Action> for Review {
+    fn init(_m: Self, mut out: Vec<State>) {
+        out.push(State { status: .DRAFT, relation: .None, approved_since_edit: false })
+    }
+
+    fn actions(_m: Self, _s: State, mut out: Vec<Action>) {
+        out.push(.APPROVE)
+        out.push(.EDIT)
+        out.push(.PUBLISH)
+    }
+
+    fn step(_m: Self, s: State, a: Action) -> Option<State> {
+        let doc = representative(s)
+        let history = s.approved_since_edit
+        if apply(mut doc, a, "B") {
+            if a == .APPROVE { history = true }
+            if a == .EDIT { history = false }
+        }
+        .Some(State { status: doc.status, relation: relation(doc), approved_since_edit: history })
+    }
+
+    fn check(_m: Self, s: State, mut broken: Vec<verify.FailureId>) {
+        if s.status == .PUBLISHED && !s.approved_since_edit {
+            broken.push(verify.FailureId.invariant("publication", .Custom("stale-approval")))
+        }
+    }
+}
+
+test "finite review model" {
+    let model = verify.spec<Review, State, Action>(Review {})
+    let found = model.try_explore(.{ name: "review", max_states: .Some(32), max_depth: .Some(12) })
+    let states = found.space.states_len()
+    let edges = found.space.generated_edges()
+    if found.verdict is .Violated { witness: .Trace { steps, .. }, detail, .. } {
+        let path = ""
+        for a in steps { path.push(" ${action_name(a)}") }
+        std.test.fail_msg("$detail$path states=$states edges=$edges")
+    }
+    found.verdict.assert_proved()
+    assert found.space.is_exhausted()
+    let reached = false
+    for i in 0..states {
+        let assert .Some(s) = found.space.get_cloned(i)
+        if s.status == .PUBLISHED && s.approved_since_edit { reached = true }
+    }
+    assert reached
+    let assert .Proved { stats: .Graph { depth, .. } } = found.verdict
+    let _ = dbg("Proved states=$states edges=$edges depth=$depth")
+}

@@ -1,0 +1,17 @@
+namespace probe
+
+fn size(bytes: Vec<u8>) -> u64 { bytes.len() }
+
+fn append(mut bytes: Vec<u8>) {
+    bytes.push(66)
+}
+
+fn consume(move bytes: Vec<u8>) -> u64 { bytes.len() }
+
+pub fn main() {
+    let bytes: Vec<u8> = [65]
+    let before = size(bytes)
+    append(mut bytes)
+    let after = consume(move bytes)
+    assert after == before + 1
+}

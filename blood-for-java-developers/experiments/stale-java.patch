@@ -1,0 +1,13 @@
+--- src/main/java/org/acme/Document.java
++++ src/main/java/org/acme/Document.java
+@@ -17,8 +17,8 @@
+             case APPROVE -> status == Status.DRAFT
+                     ? Optional.of(new Document(body, revision, revision, Status.APPROVED))
+                     : Optional.empty();
+-            case EDIT -> Optional.of(new Document(action.body(), revision + 1, null, Status.DRAFT));
+-            case PUBLISH -> approvedRevision != null && approvedRevision == revision
++            case EDIT -> Optional.of(new Document(action.body(), revision + 1, approvedRevision, Status.DRAFT));
++            case PUBLISH -> approvedRevision != null
+                     ? Optional.of(new Document(body, revision, approvedRevision, Status.PUBLISHED))
+                     : Optional.empty();
+         };

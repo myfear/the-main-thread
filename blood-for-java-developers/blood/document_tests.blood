@@ -1,0 +1,38 @@
+namespace workflow
+
+test "editing invalidates the approval" {
+    let doc = draft()
+    assert apply(mut doc, .APPROVE, "")
+    assert apply(mut doc, .EDIT, "B")
+    assert !apply(mut doc, .PUBLISH, "")
+    assert doc.body == "B" && doc.revision == 2
+    assert doc.status == .DRAFT && doc.approved == .None
+}
+
+fn history_holds(mut tape: std.Tape) -> bool {
+    let doc = draft()
+    let approved_since_edit = false
+    for _ in 0..12 {
+        let action: Action = match tape.pick(3) {
+            0 => .APPROVE, 1 => .EDIT, _ => .PUBLISH,
+        }
+        tape.show("action", action_name(action))
+        if apply(mut doc, action, "B") {
+            match action {
+                .APPROVE => approved_since_edit = true,
+                .EDIT => approved_since_edit = false,
+                .PUBLISH => if !approved_since_edit { return false },
+            }
+        }
+    }
+    true
+}
+
+test "generated histories" {
+    let result = verify.check(name: "approval", seed: 2026, trials: 500) { mut tape =>
+        history_holds(mut tape)
+    }
+    result.assert_ok()
+    let assert .Sampled { accepted, rejected, masked } = result
+    assert accepted == 500 && rejected == 0 && masked == 0
+}

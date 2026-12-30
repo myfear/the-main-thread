@@ -1,0 +1,10 @@
+// Save example adapted from the Blood effects demo. See LICENSE-examples.txt.
+namespace workflow
+
+fn save_note(path: str, body: [u8]) -> u64
+    needs { std.sys.Fs, std.sys.Clock }
+    fails { std.sys.IoError } {
+    let ts = std.sys.Clock.now()
+    std.sys.Fs.write_atomic(path, body)?
+    ts
+}

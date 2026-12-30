@@ -1,0 +1,10 @@
+--- main.blood
++++ main.blood
+@@ -3,6 +3,6 @@
+ fn save_note(path: str, body: [u8]) -> u64
+     needs { std.sys.Fs } fails { std.sys.IoError } {
+-    let ts: u64 = 0
++    let ts: u64 = std.sys.Clock.now()
+     std.sys.Fs.write_atomic(path, body)?
+     ts
+ }
