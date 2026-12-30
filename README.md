@@ -36,7 +36,7 @@ Review and adapt the code before using it in your own applications.
 
 <!-- BUILD_BADGES_START -->
 
-[177 projects with CI builds](#maven-builds) · [33 other companions](#other-companions)
+[177 projects with CI builds](#maven-builds) · [34 other companions](#other-companions)
 
 Project links open the code. Article links open the walkthrough or its release page. Links marked **Planned** become available when the article is scheduled.
 
@@ -236,6 +236,7 @@ Follow the setup instructions in each project or article to run them locally.
 | **[agent-memory-storage](https://github.com/myfear/the-main-thread/tree/main/agent-memory-storage)** | [Versioned memory for IBM Bob](https://www.the-main-thread.com/p/agent-memory-storage-ibm-bob) (Planned) |
 | **[apple-fm-java](https://github.com/myfear/the-main-thread/tree/main/apple-fm-java)** | [Apple Foundation Models in Java](https://www.the-main-thread.com/p/apple-foundation-models-java) |
 | **[bazel-rest-jackson](https://github.com/myfear/the-main-thread/tree/main/bazel-rest-jackson)** | [Building a REST API with Bazel](https://www.the-main-thread.com/p/bazel-quarkus-build) |
+| **[blood-for-java-developers](https://github.com/myfear/the-main-thread/tree/main/blood-for-java-developers)** · Java 25 · Quarkus 4.0.2.1 | [Article](https://www.the-main-thread.com/p/blood-for-java-developers) |
 | **[bob-acp-zed](https://github.com/myfear/the-main-thread/tree/main/bob-acp-zed)** | [IBM Bob in Zed with ACP](https://www.the-main-thread.com/p/bob-acp-zed) |
 | **[bob-code-review-graph](https://github.com/myfear/the-main-thread/tree/main/bob-code-review-graph)** | [Benchmarking code-review-graph](https://www.the-main-thread.com/p/ibm-bob-code-review-graph-benchmark) |
 | **[bob-jbang-escape-room](https://github.com/myfear/the-main-thread/tree/main/bob-jbang-escape-room)** | [A JBang escape room for Bob](https://www.the-main-thread.com/p/ibm-bob-jbang-java-harness-hooks) |
