@@ -1,0 +1,9 @@
+{
+  "projectPath" : "countdown-orchestrator",
+  "sourceSha" : "fd010a99f244ed46a8128fd9d1936dc313edfd21",
+  "runNumber" : 267,
+  "runAttempt" : 1,
+  "status" : "no result",
+  "reason" : "Expected build artifact is missing",
+  "tests" : null
+}
